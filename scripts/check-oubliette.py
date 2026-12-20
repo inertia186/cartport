@@ -10,6 +10,8 @@ checks = r'''
 original_init=_init
 function _init()
  original_init()
+ -- Rows 48..79 hold two wall buffers interleaved with poses and the door.
+ memcpy(0xa000,0,0x2000)
  for seed=1,2 do
   srand(seed)
   new_run()
@@ -26,6 +28,16 @@ function _init()
     _draw()
     assert(rnd()==expected,"renderer changed gameplay rng")
     assert(pget(0,vy0-1)==5,"viewport frame overwritten")
+    local lit,dim=false,false
+    for v=0,31 do
+     for u=0,31 do
+      local c=sget((t-1)*32+u,96+v)
+      if v>=16 then assert(sget(u,48+v)==c,"stale wall after theme change") end
+      if sget(u,48+v)!=c then lit=true end
+      if sget(64+u,48+v)!=c then dim=true end
+     end
+    end
+    assert(lit and dim,"missing torch or distance shading")
    end
   end
  end
@@ -34,27 +46,60 @@ function _init()
  for y=4,10 do set_cell(5,y,tiles.floor) end
  items={}
  for kind=1,6 do
-  for depth=1,4 do
-   mons={{x=5,y=10-depth,t=kind,hp=4,mhp=8,elite=depth==2}}
-   srand(99)
-   local expected=rnd()
-   srand(99)
-   flip()
-   view_dirty=true
-   _draw()
-   assert(stat(1)<.5,"warm renderer exceeds half cpu budget")
-   assert(rnd()==expected,"monster renderer changed rng")
-   assert(pget(0,vy0-1)==5,"monster overlaps viewport frame")
+  local seen={}
+  local poses=0
+  for frame=0,15 do
+   idle_frame=frame
+   local pose=monster_pose(kind,frame)
+   if not seen[pose] then
+    seen[pose]=true poses+=1
+    for depth=1,4 do
+     mons={{x=5,y=10-depth,t=kind,hp=4,mhp=8,elite=depth==2}}
+     srand(99)
+     local expected=rnd()
+     srand(99)
+     flip()
+     view_dirty=true
+     _draw()
+     assert(stat(1)<.5,"warm renderer exceeds half cpu budget")
+     assert(rnd()==expected,"monster renderer changed rng")
+     assert(pget(0,vy0-1)==5,"monster overlaps viewport frame")
+    end
+   end
   end
+  local extra=({[2]=sp_ooze,[3]=sp_glide,[6]=sp_reach})[kind]
+  assert(poses==(extra and 3 or 2) and (not extra or seen[extra]),"missing creature pose")
+  assert(seen[mon_spr[kind]] and seen[mon_idle[kind]],"wrong species animation")
  end
  assert(sget(6,81)!=0,"avatar atlas was overwritten")
- printh("OUBLIETTE PASS: rendering, RNG, CPU, viewport and avatar")
+ for a=0,0x1fff do
+  if a<48*64 or a>=80*64 or a%32>=16 then
+   assert(peek(a)==peek(0xa000+a),"renderer overwrote authored art")
+  end
+ end
+ printh("OUBLIETTE PASS: rendering, RNG, CPU, viewport, theme changes and atlas integrity")
 end
 _init()
 _init=nil _draw=nil _update60=nil
 '''
 palette_checks = r'''
-_init() new_run()
+_init()
+ srand(99)
+ local expected=rnd()
+ srand(99)
+ _draw()
+ assert(pget(18,8)==7 and pget(58,55)==8,"title lettering or arch missing")
+ memcpy(0xa000,0x6000,0x2000)
+ torch_frame=1 view_dirty=true _draw()
+ local flame=false
+ for y=48,65 do
+  for x=9,17 do
+   local offset=y*64+x
+   if peek(0xa000+offset)!=peek(0x6000+offset) then flame=true end
+  end
+ end
+ assert(flame and turns==0 and rnd()==expected,"title animation or game state")
+ new_run()
  -- UI and world rows must retain separate palettes after every sprite reset.
  for screen in all({"play","title","dead"}) do
   state=screen rest_death=true view_dirty=true
@@ -73,11 +118,16 @@ _init() new_run()
   assert(peek(0x5f10+12)==12 and peek(0x5f10+13)==13,"HUD colours remapped")
  end
  state="play" rest_death=false
+ cls(12)
  bar(20,20,20,3,0,12)
- for y=20,23 do
+ for y=20,22 do
   for x=20,40 do assert(pget(x,y)!=12,"empty bar shows progress") end
  end
-printh("OUBLIETTE PASS: palettes, overlays and bars")
+ for x=20,40 do assert(pget(x,23)==12,"bar extends past its height") end
+ bar(20,20,20,3,.001,8)
+ assert(pget(21,21)==8 and pget(22,21)==1,"last HP invisible")
+ assert(short_n(123)==123 and short_n(999)==999 and short_n(1000)=="+++","inventory count width")
+printh("OUBLIETTE PASS: title animation, palettes, overlays, bars and counts")
 _init=nil _draw=nil _update60=nil
 '''
 fade_checks = r'''
@@ -87,7 +137,7 @@ draw_view()
  local remaining=16
  for step=0,16 do
   rectfill(20,20,23,23,7)
-  darken(20,20,23,23,2+step*6/16)
+  darken(20,20,23,23,4+step/4)
   local lit=0
   for y=20,23 do
    for x=20,23 do if pget(x,y)==7 then lit+=1 end end
@@ -101,8 +151,11 @@ draw_view()
  end
  -- Distinguishable atlas colours expose any abrupt medium/far switch.
  mons={} items={}
- for v=48,79 do
-  for u=32,127 do sset(u,v,u<64 and 2 or 1) end
+ for v=0,31 do
+  for u=0,31 do
+   sset((theme-1)*32+u,96+v,2)
+   sset(64+u,48+v,1)
+  end
  end
  local original_cast=cast_wall
  local test_depth=1.5
@@ -601,14 +654,25 @@ menu_render_checks = r'''
 _init() new_run() mons={}
 open_actions() view_dirty=true _draw()
 assert(peek(0x5f5f)==0x10 and peek(0x5f60+13)==world_palette[14],"menu changes dungeon palette")
--- The entire HUD and message area remain visible beneath the three-row modal.
+-- A failed attempt can leave the three-choice menu open during shield loss.
+shield_t=45 shield_loss=1
 open_actions({x=px,y=py,t=7}) state="play" _draw()
 memcpy(0xa000,0x6000,0x2000)
-state="actions" view_dirty=true _draw()
-for offset=(vy1+2)*64,0x1fff do
- assert(peek(0x6000+offset)==peek(0xa000+offset),"chest modal obscures HP or messages")
+for screen in all({"actions","dead","rest"}) do
+ rest_death=screen=="rest"
+ state=rest_death and "dead" or screen
+ view_dirty=true _draw()
+ for offset=83*64,0x1fff do
+  assert(peek(0x6000+offset)==peek(0xa000+offset),screen.." obscures shield loss, HP or messages")
+ end
+ local timer=msg_t
+ msg_t=0 view_dirty=true _draw()
+ for offset=114*64,0x1fff do
+  assert(peek(0x6000+offset)==0,screen.." shows stale exploration controls")
+ end
+ msg_t=timer
 end
-printh("OUBLIETTE PASS: menu palette and chest HUD visibility")
+printh("OUBLIETTE PASS: menu palette, shield badge, lock and death HUD visibility")
 _init=nil _draw=nil _update60=nil
 '''
 grate_checks = r'''

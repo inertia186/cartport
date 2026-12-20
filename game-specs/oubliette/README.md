@@ -28,6 +28,78 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 
 ## Glow-up build
 
+### Title and interface (2026-12-12)
+
+![Torchlit entrance](visual-proof/interface/title.png)
+
+The title screen pairs a cloaked traveler and a barred arch with the dungeon's
+two-frame torch animation. During play, the level, floor and heading sit above
+the same 126×84 view. The red HP and blue XP bars leave a visible pixel for
+any positive amount. Six new 8×8 icons identify both loose items and supplies
+in the HUD. Counts show through 999, then display `+++`.
+
+The action menu highlights the current selection in gold. Its header shows
+the relevant supply, and the footer warns in yellow when enemies get a turn.
+The lock prompt leaves room for shield loss and the result of the attempt.
+Both death screens keep the final stats visible. Only exploration shows the
+movement shortcuts when a message expires.
+
+The [new captures](visual-proof/interface/) and [previous captures](visual-proof/interface/before/)
+compare the same scenes with the creature pass as the baseline. The shield
+loss scene uses a failed lock attempt followed by a wraith attack. To
+regenerate the current captures, run
+
+```sh
+python3 scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/interface \
+  --scenes title arrival-first controls hud-counts item-ration actions-food actions-idle \
+  lock-notches lock-shield-loss prisoner-offer rest-in-pieces
+```
+
+### Creature motion (2026-12-12)
+
+![Six encounters in the dungeon](visual-proof/creatures/idle.gif)
+
+The slime compresses and sheds a droplet, the wraith rises and reaches, and
+the bat spreads its wings between strokes. The rat sniffs, the skeleton
+shifts its jaw and shield, and the goblin crouches. Each pose is a 16×16
+drawing. A dark edge separates ordinary creatures from the walls. Elites
+keep their red outline and gold marks. Shadows stay on the floor and health
+bars stay still while the creatures move.
+
+The [previous poses](visual-proof/creatures/before/idle.gif) use the same
+camera positions and floor materials. Both loops show crops of native PICO-8
+captures with the torch frame held still. The top row shows the slime,
+wraith and bat. The bottom row shows the rat, skeleton and goblin.
+
+The cartridge samples a two-second loop at eight ticks per second. Animation
+never calls the gameplay random number generator or spends a turn. To capture
+all 16 ticks from the current cartridge, run
+
+```sh
+python3 scripts/render-oubliette.py --output /tmp/oubliette-poses \
+  --scenes moss-slime pit-wraith pit-bat rat skeleton brick-goblin moss-slime-x3 elite \
+  --idle-frames 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+```
+
+### Dungeon environments (2026-12-12)
+
+All four floors now have their own walls, paving and overhead textures. The
+crypt has chipped slabs and stepped stonework. Moss hangs over damp paving,
+brick has short red courses and a dark cornice, and the pit has fractured
+basalt walls with thin blue seams. Two flame sprites flicker above iron
+sconces. The prisoner's face is visible behind the bars of an arched oak door.
+The door still occupies a solid wall and opens the same trade menu.
+
+The matching PICO-8 captures in `visual-proof/floor-themes/` and its `before/`
+folder use the same camera positions. The corridor fixtures hold the run at
+floor one and override the material to isolate each theme. The wide room,
+grate, prisoner and wraith scenes show how exits and encounters read against
+the new surfaces. To regenerate the current views, run
+
+```sh
+python3 scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/floor-themes --scenes crypt moss brick pit wide-room moss-grate-near brick-prisoner-middle pit-wraith
+```
+
 ### Crypt visual slice (2026-11-21, visuals approved; gameplay integrated)
 
 The first slice follows the agreed direction: improve readability in an oppressive,
@@ -54,8 +126,8 @@ is verified against the real seed-7 purchase reproduction: the rat breaks the
 new shield, the slime attacks afterwards, and the shield loss remains visible.
 
 Matching native renders are in `visual-proof/crypt-slice/` and its `before/`
-directory. Anthony approved the visual updates. The remaining theme materials
-and creature art have not been expanded.
+directory. Anthony approved this slice. The later environment pass keeps the
+same creature sprites and HUD.
 Native regression checks establish mechanics, rendering, input, and timing;
 they do not establish full-run balance. All 21 native groups and 64 layout seeds
 pass. Unused theme/color metadata and repeated drawing calls were condensed to
@@ -100,16 +172,16 @@ Implementation stance:
 - The view is anchored to the player's current tile. An adjacent wall's near boundary is half a tile away. Actors and objects project at tile centers, and floor/ceiling coordinates use the same eye position and focal scale.
 - The viewport spans columns 1–126 and rows 8–91, centered at (64,47). Its wider field of view retains the tuned horizontal focal scale and tile spacing; geometry and objects share the new center. Objects up to four cells to either side are considered for the wider view.
 - Visual depth is compressed after the adjacent boundary: a wall one move away is half the adjacent wall's width, rather than one third. `view_z()` defines that artistic spacing for walls, actors, and objects; floor and ceiling mapping invert it. Movement, collision, and attack distances remain grid-based. Mid-distance stone retains its base color to avoid reading as a more distant wall.
-- The native 128×128 sprite sheet holds actors/items in rows 0–31, legacy environment textures and decals in rows 32–47, the 16×16 avatar in rows 80–95, and UI frame pieces in rows 96–103.
-- Rows 48–79 are reserved for generated masonry strips: four depth levels with cold and torch-lit variants. Wall columns sample these strips at their world intersection coordinates, keeping masonry continuous around corners. Plain walls no longer imply a usable gate.
-- Medium and far wall textures blend between 1.5 and 3.5 tiles using the existing coverage patterns and native sprite transparency. At 2.5 tiles, half the medium texture is visible before the separate distance fade is applied. The same projected face is used for both textures, and torch-lit masonry fades with the detail rather than cutting off at the old boundary.
-- Masonry retains chipped corners, short fractures, torch highlights, and texture at every depth. Nearby mortar uses dark stone tones; distant horizontal joints are interrupted instead of spanning each block, and the deepest band no longer blacks out most of every course. Row offsets vary the joint alignment. Moss forms muted green clusters and brick uses shorter courses.
-- All six monsters have authored 16×16 sprites. Species have different projected sizes; walking enemies stand on the floor, while bats and wraiths float. Health bars appear on nearby or wounded monsters; elite outlines remain visible.
+- Sprite sheet rows 0–31 hold creatures, items, openings and the 48×8 title lettering. Rows 32–47 contain four 32×16 floors. Rows 80–95 hold the avatar, four 16×16 ceilings, two torch poses and the bat's spread wings. Rows 96–127 hold the four 32×32 walls. Theme textures run left to right in floor order.
+- The game generates the labyrinth in the Lua table `g`. Map RAM at `0x2000..0x2fff` stores a 128×64 title illustration. Each line of `__map__` contains two rows in framebuffer byte order. The title copies them to screen rows 28–91 and draws the flames over the stone.
+- Rows 48–79 alternate between generated and authored art. On a theme change the renderer writes torchlit stone to columns 0–31 and distant stone to 64–95. Unlit stone comes directly from the original wall. Columns 32–63 hold four alternate creature poses and 96–127 hold the prisoner's door. Its transparent corners reveal the underlying wall.
+- The renderer blends wall detail between 1.5 and 3.5 tiles. At 2.5 tiles half the nearer texture is visible. Only the two side faces ahead on each side can carry torchlight, and the prisoner's door takes precedence.
+- Each species has its own projected size. Walking enemies stand on the floor while bats and wraiths float. Health bars appear on nearby or wounded monsters.
 - Chests use a 16×16 sprite with a flat wooden lid, dark lid seam, iron straps, and a brass lock. Their larger projected size distinguishes them from loose pickups and preserves the box silhouette at a distance.
-- Floor and ceiling retain the original masonry scale and converge toward the horizon. Their backdrop is cached in RAM `0x8000..0x9fff` and rebuilt with the masonry strips when the theme changes. This memory range is reserved for rendering.
-- Walls, floor, and ceiling fade into black from two to eight tiles away using 16 stable coverage steps. Wall fading uses the actual ray distance, including distances beyond the four texture bands. The native fill pattern darkens existing pixels without changing the masonry; nearby detail, torches, and gameplay sprites remain readable.
+- Floor and ceiling textures converge toward the horizon. Their backdrop is cached in RAM `0x8000..0x9fff` and rebuilt with the wall strips when the theme changes. This memory range is reserved for rendering.
+- Walls, openings, floor and ceiling fade to black from four to eight tiles using 16 stable coverage steps. Waiting until the wall blend finishes keeps the two dither patterns from obscuring distant passages.
 - Screen shake, stone grain, and two-frame torch animation do not consume gameplay RNG.
-- Native scanline palette switching (`0x5f5f`, `0x5f70..0x5f7f`) gives rows 8–91 the dungeon palette while the title strip and bottom HUD retain the UI palette. Stone gains a warm highlight and brown shadow tone; world blues and skin tones also have their own mappings. Both display palettes are applied after sprite blits and masonry blending reset them. The title and death overlays use shared colors so they can cross the palette boundary without a visible seam.
+- Native scanline palette switching (`0x5f5f`, `0x5f70..0x5f7f`) gives rows 8–91 the dungeon palette while the title strip and bottom HUD retain the UI palette. Stone gains a warm highlight and brown shadow tone. World blues and skin tones also have their own mappings. Both display palettes are applied after sprite blits and masonry blending reset them. The title illustration and the action and death panels fit inside the dungeon palette band.
 - A dirty-view flag limits the heavier masked redraw to state changes, short visual effects, message changes, and low-frequency torch/creature ticks.
 - Turn resolution is intentionally explicit: player input -> action result -> monster phase -> death check. Every spent turn includes the monster phase, including rotations. Only one player action is accepted per update, so simultaneous inputs cannot act again after a fatal turn.
 - Slimes combine opportunistically with an adjacent partner that has not acted yet, staying on the survivor's tile. Absorption grants no kill rewards. Defeating the survivor scales XP and gold by the number of combined slimes, with the usual single potion-drop chance. Projected size grows with the square root of that count, capped at twice normal size; health and attack continue adding beyond the visual cap.
@@ -138,7 +210,7 @@ Implementation stance:
 
 `visual-proof/distance-fade/` and its `before/` folder compare the distance shading on identical scenes, including a long hall. Native checks measure every fade level, verify that later drawing is unaffected, and retain the gameplay/RNG/frame/CPU checks. The fade uses PICO-8's [native fill patterns](https://www.lexaloffle.com/dl/docs/pico-8_manual.html#FILLP).
 
-`visual-proof/restored-masonry/` records the current seam-focused adjustment with full stone detail restored. `visual-proof/soft-masonry/` retains the earlier experiment, which reduced repetition but flattened the dungeon too much in playtest feedback; its `before/` folder retains the original crypt, wide-room, and corner views.
+`visual-proof/restored-masonry/` records the earlier seam adjustment with full stone detail restored. `visual-proof/soft-masonry/` retains the earlier experiment, which reduced repetition but flattened the dungeon too much in playtest feedback; its `before/` folder retains the original crypt, wide-room, and corner views.
 
 Run `python3 scripts/check-oubliette.py` for native PICO-8 checks of initial facing, themes/facings, all six monsters at four depths, elite rendering, gameplay RNG preservation, viewport boundaries, avatar atlas preservation, and warm redraw CPU budget. Combat checks cover rotations, enemy approach, adjacent attacks, fatal turns, simultaneous inputs, facing damage with and without armor, blocked retreats, and forward attacks. It uses headless `-x` mode, splits rendering, geometry, mechanics, combat, menus, locks, openings, and slimes across temporary carts to stay within the token limit, and removes game callbacks so each process exits.
 

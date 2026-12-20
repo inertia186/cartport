@@ -12,6 +12,8 @@ parser.add_argument("--cart", type=Path, default=root / "pico8/oubliette/oubliet
 parser.add_argument("--output", type=Path, default=root / "game-specs/oubliette/visual-proof/pass-2")
 parser.add_argument("--layouts", action="store_true", help="Render generated top-down layouts instead of fixed encounter scenes")
 parser.add_argument("--scenes", nargs="+", help="Render only these named scenes")
+parser.add_argument("--idle-frames", nargs="+", type=int, choices=range(16),
+                    help="Capture selected poses from the two-second idle loop at 8 Hz")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 source = args.cart.read_text()
@@ -51,15 +53,16 @@ for depth, name in ((1, "near"), (2, "middle"), (3, "far")):
     scenes[f"chest-{name}"] = f'items={{{{x=5,y={10-depth},t=7}}}} msg="locked chest"'
 for name, keys, choice in (("key", 2, 1), ("no-key", 0, 1), ("break", 0, 2), ("leave", 2, 3)):
     scenes[f"chest-menu-{name}"] = f'keys={keys} items={{{{x=5,y=9,t=7}}}} open_actions(items[1]) action_index={choice}'
-scenes["chest-menu-attacked"] = '''
+attacked = '''
 items={{x=5,y=10,t=7}}
-mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}}
 open_actions(items[1]) action_index=2
 local original_rnd=rnd
 rnd=function(n) return (n or 1)*.5 end
 state="play" break_lock()
 rnd=original_rnd
 '''
+scenes["chest-menu-attacked"] = 'mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}}' + attacked
+scenes["lock-shield-loss"] = 'def=1 mons={{x=5,y=9,t=6,hp=14,mhp=14,atk=8,wake=0}}' + attacked
 scenes["lock-notches"] = 'notches=2 items={{x=5,y=9,t=7}} open_actions(items[1]) action_index=2'
 scenes["lock-notch-lost"] = scenes["lock-notches"] + '''
 local original_rnd=rnd
@@ -112,12 +115,17 @@ mons={{x=5,y=9,t=2,hp=4,mhp=7,atk=2,wake=0},
 listen_turn()
 '''
 scenes["rest-in-pieces"] = 'hp=1 mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}} listen_turn()'
+scenes["death"] = 'hp=1 mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}} turn_right()'
 scenes["actions-food"] = 'hp=10 open_actions()'
 scenes["actions-listen"] = 'hp=10 open_actions() action_index=2'
 scenes["actions-no-food"] = 'food=0 open_actions()'
 scenes["actions-full-health"] = 'open_actions()'
-scenes["title"] = 'state="title"'
+scenes["actions-idle"] = 'msg_t=0 open_actions()'
+scenes["title"] = ""
+scenes["title-flame"] = "torch_frame=1"
 scenes["hud-counts"] = 'hp=126 maxhp=131 xp=999 lvl=100 floor_n=100 notches=12 def=9 food=10 pots=8 keys=99 gold=123 msg="chest opens. blade notches +1 and 12 gold."'
+for kind, name in enumerate(("potion", "key", "coin", "notch", "shield", "ration"), 1):
+    scenes[f"item-{name}"] = f'items={{{{x=5,y=9,t={kind}}}}}'
 scenes["wide-room"] = 'for y=7,10 do for x=3,7 do set_cell(x,y,tiles.floor) end end'
 scenes["long-hall"] = 'for y=1,10 do set_cell(5,y,tiles.floor) end'
 for depth, name in ((4, "far"), (3, "transition"), (2, "medium")):
@@ -135,6 +143,11 @@ for y=5,8 do
 end
 msg="stone has depth."
 '''
+# Keep the same camera and interaction fixtures when checking material contrast.
+for material, scene in (("moss", "grate-near"), ("moss", "slime"), ("brick", "prisoner-middle"),
+                        ("brick", "chest-near"), ("pit", "wraith"), ("pit", "junction"),
+                        ("pit", "bat"), ("brick", "goblin"), ("moss", "slime-x3")):
+    scenes[f"{material}-{scene}"] = scenes[material] + "\n" + scenes[scene]
 scenes["bestiary"] = '''
 _draw=function()
  cls(0)
@@ -143,7 +156,8 @@ _draw=function()
   local x=2+(i-1)%3*42
   local y=16+flr((i-1)/3)*53
   panel(x,y,x+39,y+49,0,5)
-  draw_sprite(mon_spr[i],x+4,y+3,32,32,false)
+  local id=monster_pose and monster_pose(i,idle_frame) or mon_spr[i]
+  draw_sprite(id,x+4,y+3,32,32,false)
   print(mon_db[i].n,x+7,y+39,6)
  end
  pal(1,129,1) pal(2,133,1) pal(3,131,1)
@@ -173,9 +187,12 @@ if args.scenes:
     if unknown:
         parser.error("Unknown scenes: " + ", ".join(sorted(unknown)))
     scenes = {name: scenes[name] for name in args.scenes}
+if args.idle_frames:
+    scenes = {f"{name}-{frame:02}": f"{scene}\nidle_frame={frame}"
+              for name, scene in scenes.items() for frame in args.idle_frames}
 with tempfile.TemporaryDirectory(prefix="oubliette-art-") as tmp:
     for name, scene in scenes.items():
-        fixture = setup + scene + '''
+        fixture = ("_init()\n" if name.startswith("title") else setup) + scene + '''
 view_dirty=true
 _draw()
 flip()
