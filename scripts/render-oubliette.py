@@ -118,6 +118,12 @@ scenes["rest-in-pieces"] = 'hp=1 mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}} li
 scenes["death"] = 'hp=1 mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}} turn_right()'
 scenes["actions-food"] = 'hp=10 open_actions()'
 scenes["actions-listen"] = 'hp=10 open_actions() action_index=2'
+scenes["listen-right"] = '''
+for x=6,8 do set_cell(x,10,tiles.floor) end
+mons={{x=8,y=10,t=1,hp=5,mhp=5,atk=1,wake=0}}
+listen_turn()
+'''
+scenes["listen-quiet"] = 'listen_turn()'
 scenes["actions-no-food"] = 'food=0 open_actions()'
 scenes["actions-full-health"] = 'open_actions()'
 scenes["actions-idle"] = 'msg_t=0 open_actions()'

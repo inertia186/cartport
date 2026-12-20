@@ -1,14 +1,14 @@
 # Oubliette hills
 
-Start with **directional listening**. It tests the first idea in the
-[vision](VISION.md) with a question a player can answer after one turn.
-Which way did the sound come from?
+**Directional listening reached its target.** As proposed in the
+[vision](VISION.md), players can spend one turn to learn which way a
+sound came from. This climb covers text clues.
 
-| Hill | Baseline | Target | Measure from the Cartport root |
-| --- | ---: | ---: | --- |
-| Directional listening | 0/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
-| Warm dungeon views below half the CPU budget | 251/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Hill | Baseline | Current | Target | Measure from the Cartport root |
+| --- | ---: | ---: | ---: | --- |
+| Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
+| Warm dungeon views below half the CPU budget | 251/256 | 251/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
+| Free cartridge tokens | 639 | 550 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -34,10 +34,13 @@ turn, preserves food, HP, position and heading in these cases, and lets the
 monster act. Hard-coded fixture answers and changes to enemy movement earn
 no credit.
 
-**Ceiling.** This tests text in a straight corridor. It cannot judge the
-sound, whether the clue fits on screen, or whether a player acts on it.
-Corners, competing sources and distant ambient sounds need separate cases
-once their rules are settled.
+**Regression check.** The [native suite](../../scripts/check-oubliette.py)
+checks all 72 directions plus 24 head-on cases, empty corridors, blocked
+paths, ties, range, combat priority and the menu input path. The original
+measure and its four quiet controls are unchanged.
+
+**Ceiling.** This score tests text in a straight corridor. It cannot judge
+audio, whether the clue fits on screen, or whether a player acts on it.
 
 ## Warm dungeon views
 
@@ -67,8 +70,8 @@ handling and browser performance.
 
 ## Free cartridge tokens
 
-One point is one free PICO-8 code token. The complete cart uses 7,553 of
-8,192. Recovering 361 would leave 1,000 for future work. The runner appends
+One point is one free PICO-8 code token. The baseline used 7,553 of 8,192.
+Directional listening spent 89 tokens, bringing usage to 7,642. The runner appends
 1,000 three-token assignments to a temporary copy and subtracts 3,000 from
 PICO-8's reported total. PICO-8 can stay open on the size error, so the
 runner bounds the wait and requires the native count.
@@ -99,6 +102,7 @@ cases are held. When a target is reached, add a regression check for it.
 | 2026-12-20 | Listening | Baseline | 0/72 | `43acafd` |
 | 2026-12-20 | Warm views | Baseline | 251/256 | `43acafd` |
 | 2026-12-20 | Free tokens | Baseline | 639 | `43acafd` |
+| 2026-12-20 | Listening | Find the closest creature down an open passage and describe its direction. Both runs passed all four quiet controls. | 72/72 | `:/^Give Oubliette directional listening` |
 
 ## Checked separately
 

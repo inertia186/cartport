@@ -572,7 +572,7 @@ function open_actions(lock)
   if food>0 then
    add(action_list,{n="eat",hint=hp==maxhp and "hp full / keep food" or "1 food: +"..(2+lvl).." hp if safe",run=eat_food})
   end
-  add(action_list,{n="listen",hint="wait / keep food",run=listen_turn})
+  add(action_list,{n="listen",hint="hear nearby creatures",run=listen_turn})
  end
  action_index=1
  action_keys_held=true
@@ -598,7 +598,24 @@ function eat_food()
 end
 
 function listen_turn()
- tick("listen...",true)
+ -- Listen down open passages within pursuit range. On ties prefer
+ -- an unseen source (right, behind, left) to one straight ahead.
+ local best,clue=7,"silence."
+ for i=1,4 do
+  local v=dirs[(dir+i-1)%4+1]
+  for d=1,best-1 do
+   local x,y=px+v[1]*d,py+v[2]*d
+   if not open_cell(x,y) then break end
+   local m=monster_at(x,y)
+   if m then
+    best=d
+    clue=split("claws scratch,wet slaps,wings beat,bones rattle,boots scuff,a whisper")[m.t]
+     .." "..split("to your right,behind you,to your left,ahead")[i].."."
+    break
+   end
+  end
+ end
+ tick(clue,true)
 end
 
 function tick(t,resting)

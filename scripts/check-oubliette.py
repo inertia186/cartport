@@ -327,6 +327,50 @@ new_run()
  printh("OUBLIETTE PASS: blade pickup/throws/range/walls/first target/turns/melee/rewards")
 _init=nil _draw=nil _update60=nil
 '''
+listen_checks = r'''
+_init() srand(7) new_run() fill_map()
+px=9 py=9 items={}
+for i=2,16 do
+ set_cell(i,9,tiles.floor) set_cell(9,i,tiles.floor)
+end
+function source(x,y,t)
+ return {x=x,y=y,t=t,hp=6,mhp=6,atk=2,wake=0}
+end
+-- Use player-relative positions independent of the cart's corridor scan.
+local sounds=split("claws scratch,wet slaps,wings beat,bones rattle,boots scuff,a whisper")
+for facing=1,4 do
+ dir=facing
+ for t=1,6 do
+  for p in all({{0,3,"to your right"},{-3,0,"behind you"},{0,-3,"to your left"},{3,0,"ahead"}}) do
+   local x,y=front(p[1],p[2])
+   mons={source(x,y,t)}
+   local before=turns
+   srand(37) local expected=rnd() srand(37)
+   listen_turn()
+   assert(msg==sounds[t].." "..p[3].."." and msg_t>0 and #msg<=29,"wrong or clipped cue: "..msg)
+   assert(rnd()==expected and turns==before+1 and dir==facing and food==3 and hp==26,"listen changes turn or rng")
+   assert(abs(mons[1].x-px)+abs(mons[1].y-py)==2,"listener skipped enemy move")
+  end
+ end
+ mons={} listen_turn() assert(msg=="silence.","empty hall has a cue")
+end
+dir=1
+mons={source(9,6,3),source(12,9,1)}
+listen_turn() assert(msg=="claws scratch to your right.","visible tie hides unseen threat")
+mons={source(13,9,1),source(9,11,6)}
+listen_turn() assert(msg=="a whisper behind you.","wrong nearest creature")
+mons={source(9,3,2)}
+listen_turn() assert(msg=="wet slaps ahead.","sixth tile silent")
+set_cell(9,7,tiles.wall)
+set_cell(11,10,tiles.floor)
+mons={source(9,6,6),source(16,9,3),source(11,10,4),source(7,9,1)}
+mons[4].hp=0
+listen_turn() assert(msg=="silence.","heard through stone, around corner, beyond range or dead")
+mons={source(8,9,1)}
+listen_turn() assert(hp<26 and sub(msg,1,10)=="rat flanks","listen hides attack")
+printh("OUBLIETTE PASS: directional listening, silence, range, walls, ties, RNG and combat priority")
+_init=nil _draw=nil _update60=nil
+'''
 rest_checks = r'''
 _init() new_run() fill_map() px=9 py=9 dir=1
  -- Rest exposes the player on every side without attacking or recovering.
@@ -536,6 +580,7 @@ key=-1 _update60()
 press(3)
 key=4 _update60() _update60()
 assert(state=="play" and turns==1 and enemy.y==8,"listen skips or doubles enemy move")
+assert(msg=="claws scratch ahead." and msg_t>0,"menu confirmation lost Listen cue")
 assert(food==3 and hp==10 and notches==2 and enemy.hp==100,"listen consumes food/heals or held Z attacks")
 key=-1 _update60()
 press(5) press(4)
@@ -1074,7 +1119,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("effects", effects_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("effects", effects_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:
