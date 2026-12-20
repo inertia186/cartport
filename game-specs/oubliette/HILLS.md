@@ -1,0 +1,119 @@
+# Oubliette hills
+
+Start with **directional listening**. It tests the first idea in the
+[vision](VISION.md) with a question a player can answer after one turn.
+Which way did the sound come from?
+
+| Hill | Baseline | Target | Measure from the Cartport root |
+| --- | ---: | ---: | --- |
+| Directional listening | 0/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
+| Warm dungeon views below half the CPU budget | 251/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
+| Free cartridge tokens | 639 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+
+All three baselines reproduced twice on 2026-12-20 at
+`43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
+PICO-8 0.2.7 in `/Applications`. The [runner](../../scripts/measure-oubliette.py)
+reads the working [cartridge](../../pico8/oubliette/oubliette.p8) and uses
+temporary carts. No sibling checkout, network or wall clock enters the score.
+The fixed cases and budget checks draw on Hive Together's replay and request
+budget hills.
+
+## Directional listening
+
+One point is a correct direction in the active message after **Listen**.
+Seed 7 starts each case. A single monster starts three tiles away and moves
+one tile closer. Test all six species, four player headings and three unseen
+directions (right, behind, left). Facing north with a rat to the east,
+either “east” or “right” earns the point. Facing east with a wraith behind,
+“west” or “behind” works. The baseline says `listen...` in every case.
+
+**Climb.** Improve how Listen finds a real source or reports its direction.
+The runner matches whole English direction words and rejects conflicting
+directions. Four empty corridors must stay quiet. Listening still costs one
+turn, preserves food, HP, position and heading in these cases, and lets the
+monster act. Hard-coded fixture answers and changes to enemy movement earn
+no credit.
+
+**Ceiling.** This tests text in a straight corridor. It cannot judge the
+sound, whether the clue fits on screen, or whether a player acts on it.
+Corners, competing sources and distant ambient sounds need separate cases
+once their rules are settled.
+
+## Warm dungeon views
+
+One point is a second draw with native `stat(1) < 0.5`, extending the
+[existing creature budget](../../scripts/check-oubliette.py) to generated
+views. For each seed 1–64, generate floor `1 + (seed % 4) * 3` as in the
+[layout checks](../../scripts/check-oubliette-layout.py). From the arrival
+tile, face north, east, south and west in turn. Force a draw, flip, then
+force the measured draw. The comparison runs before rounding.
+
+| Seed | Floor | Heading | CPU fraction at baseline |
+| ---: | ---: | --- | ---: |
+| 25 | 4 | South | 0.5001 |
+| 43 | 10 | East | 0.5037 |
+| 43 | 10 | South | 0.5055 |
+| 59 | 10 | East | 0.5007 |
+| 59 | 10 | South | 0.5075 |
+
+**Climb.** Remove one source of redundant rendering work. Compare native
+framebuffers and palettes before and after on the same views. Keep the
+pixels, gameplay RNG and inputs identical. Skipping a draw, hiding an actor
+or moving work outside the measured frame earns no credit.
+
+**Ceiling.** The five misses exceed a headroom goal. They do not establish
+dropped frames. This sample omits cold draws, most dungeon positions, input
+handling and browser performance.
+
+## Free cartridge tokens
+
+One point is one free PICO-8 code token. The complete cart uses 7,553 of
+8,192. Recovering 361 would leave 1,000 for future work. The runner appends
+1,000 three-token assignments to a temporary copy and subtracts 3,000 from
+PICO-8's reported total. PICO-8 can stay open on the size error, so the
+runner bounds the wait and requires the native count.
+
+**Climb.** Simplify one piece of code while preserving behavior, appearance
+and the other scores. Count the entire cartridge. Dropping features, pruning
+callbacks or shifting code into an external loader earns no credit.
+
+**Ceiling.** Free tokens measure room for code. They say nothing about
+compressed size, CPU cost or readability. Record later feature spending
+separately so the reserve can serve its purpose.
+
+## Recording a climb
+
+Run the relevant measure twice. A successful command means the measurement
+completed. Compare its score to the target. Before keeping a change, run
+`python3 -B scripts/check-oubliette.py` and
+`python3 -B scripts/check-oubliette-layout.py` from the repo root, including
+the full-cart startup check. Use the [game spec](README.md) for visual checks.
+
+Keep one improvement per commit and log its score below. Record changed
+fixtures, runtime drift and measurement corrections separately. For a hold,
+record the excluded cases, evidence, reason and reopening condition. No
+cases are held. When a target is reached, add a regression check for it.
+
+| Date | Hill | Climb | Score | Cart commit |
+| --- | --- | --- | ---: | --- |
+| 2026-12-20 | Listening | Baseline | 0/72 | `43acafd` |
+| 2026-12-20 | Warm views | Baseline | 251/256 | `43acafd` |
+| 2026-12-20 | Free tokens | Baseline | 639 | `43acafd` |
+
+## Checked separately
+
+**One fix for lost feedback.** In the seed-7 probe, six pickups and five
+prisoner purchases kept their acquisition message when safe. In all eleven
+repeats with a flanking slime, the hit replaced that message before the
+draw (11/22 retained). The items still arrived. Exercise both outcomes in
+one regression when fixing the shared message handling. Preserve damage and
+shield-loss feedback too.
+
+**Future hill for automated playtesting.** First build a repeatable input
+replay that uses only information available to the player. Run a novice,
+a cautious explorer, a monster hunter, a treasure hunter and a player rushing
+the grate on the same seeds. Track survival by floor, supplies spent, gear
+wear and causes of death. Establish a baseline and decide what difference
+between strategies would be desirable before choosing a target. Keep
+difficulty unchanged for now. Watch a first-time player to learn what the
+simulations miss.
