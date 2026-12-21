@@ -40,7 +40,7 @@ _init=nil _draw=nil _update60=nil
         return output
 
 
-def render():
+def render(*, check=False):
     output = run("""
 _init()
 state="play"
@@ -64,6 +64,10 @@ end
     for _, seed, floor, direction, cpu, _ in misses:
         print(f"seed {seed} floor {floor} {'NESW'[int(direction)-1]} cpu {cpu}")
     print(f"Warm draws below 0.5: {len(rows) - len(misses)}/256")
+    if check:
+        if misses:
+            raise SystemExit("Warm dungeon views exceeded the CPU budget")
+        print("OUBLIETTE PASS: all 256 warm dungeon views below half CPU budget")
 
 
 def listen():
@@ -127,7 +131,8 @@ def tokens():
 
 
 if __name__ == "__main__":
-    measures = {"listen": listen, "render": render, "tokens": tokens}
+    measures = {"listen": listen, "render": render, "tokens": tokens,
+                "check-render": lambda: render(check=True)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measure", choices=measures)
     args = parser.parse_args()

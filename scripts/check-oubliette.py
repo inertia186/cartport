@@ -1,6 +1,7 @@
 """Run Oubliette's renderer checks in PICO-8; no third-party dependencies."""
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from pico8_check_cart import check_cart
 
@@ -1143,3 +1144,7 @@ with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
         print(result.stdout, end="")
         print(result.stderr, end="")
         assert result.returncode == 0 and "OUBLIETTE PASS" in result.stdout, f"PICO-8 {name} checks failed"
+
+# Use the same seeded views and unrounded native CPU comparison as the hill.
+subprocess.run([sys.executable, "-B", root / "scripts/measure-oubliette.py", "check-render"],
+               check=True, timeout=100)

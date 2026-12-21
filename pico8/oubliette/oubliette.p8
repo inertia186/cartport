@@ -1025,12 +1025,14 @@ function cast_wall(sx)
   else
    distance=next_y next_y+=delta_y my+=stepy axis=1
   end
-  if cell(mx,my)==tiles.wall then
+  -- Rays step one cell at a time and stop at the solid outer wall.
+  local tile=id(mx,my)
+  if g[tile]==tiles.wall then
    local u=axis==0 and oy+distance*dy or ox+distance*dx
    local tx=axis==0 and mx+(dx<0 and 1 or 0) or mx+.5
    local ty=axis==1 and my+(dy<0 and 1 or 0) or my+.5
    return {d=max(.01,distance),x=mx,y=my,u=u%1,
-    side=f[axis+1]==0,key=id(mx,my)*2+axis,tx=tx,ty=ty}
+    side=f[axis+1]==0,key=tile*2+axis,tx=tx,ty=ty}
   end
  end
 end

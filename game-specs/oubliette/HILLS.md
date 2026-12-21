@@ -1,14 +1,14 @@
 # Oubliette hills
 
-**Directional listening reached its target.** As proposed in the
-[vision](VISION.md), players can spend one turn to learn which way a
-sound came from. This climb covers text clues.
+**Directional listening and warm dungeon views reached their targets.**
+Players can spend a turn to locate a sound as proposed in the
+[vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
-| Warm dungeon views below half the CPU budget | 251/256 | 251/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 450 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
+| Free cartridge tokens | 639 | 448 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -53,28 +53,35 @@ views. For each seed 1–64, generate floor `1 + (seed % 4) * 3` as in the
 tile, face north, east, south and west in turn. Force a draw, flip, then
 force the measured draw. The comparison runs before rounding.
 
-| Seed | Floor | Heading | CPU fraction at baseline |
-| ---: | ---: | --- | ---: |
-| 25 | 4 | South | 0.5001 |
-| 43 | 10 | East | 0.5037 |
-| 43 | 10 | South | 0.5055 |
-| 59 | 10 | East | 0.5007 |
-| 59 | 10 | South | 0.5075 |
+| Seed | Floor | Heading | CPU fraction at baseline | After wall lookup change |
+| ---: | ---: | --- | ---: | ---: |
+| 25 | 4 | South | 0.5001 | 0.4276 |
+| 43 | 10 | East | 0.5037 | 0.4294 |
+| 43 | 10 | South | 0.5055 | 0.4303 |
+| 59 | 10 | East | 0.5007 | 0.4260 |
+| 59 | 10 | South | 0.5075 | 0.4317 |
 
 **Climb.** Remove one source of redundant rendering work. Compare native
 framebuffers and palettes before and after on the same views. Keep the
 pixels, gameplay RNG and inputs identical. Skipping a draw, hiding an actor
 or moving work outside the measured frame earns no credit.
 
-**Ceiling.** The five misses exceed a headroom goal. They do not establish
-dropped frames. This sample omits cold draws, most dungeon positions, input
-handling and browser performance.
+**Regression check.** The native suite runs `python3 -B scripts/measure-oubliette.py check-render`.
+It uses the same 256 views as `render` and fails on any miss. It caught all
+five misses on `b7007f7`. After the change, the highest reading was 0.4324
+on seed 25 facing east. Framebuffers, palettes, scanline selectors and RNG
+state matched `b7007f7` byte for byte across all 256 views.
+
+**Ceiling.** The score measures CPU headroom. It cannot establish dropped
+frames. This sample omits cold draws, most dungeon positions, input handling
+and browser performance.
 
 ## Free cartridge tokens
 
 One point is one free PICO-8 code token. The baseline used 7,553 of 8,192.
 Directional listening spent 89 tokens, bringing usage to 7,642. The compact
-action strip spent another 100, bringing usage to 7,742. The runner appends
+action strip spent another 100 and the wall lookup used two more, bringing
+usage to 7,744. The runner appends
 1,000 three-token assignments to a temporary copy and subtracts 3,000 from
 PICO-8's reported total. PICO-8 can stay open on the size error, so the
 runner bounds the wait and requires the native count.
@@ -106,6 +113,7 @@ cases are held. When a target is reached, add a regression check for it.
 | 2026-12-20 | Warm views | Baseline | 251/256 | `43acafd` |
 | 2026-12-20 | Free tokens | Baseline | 639 | `43acafd` |
 | 2026-12-20 | Listening | Find the closest creature down an open passage and describe its direction. Both runs passed all four quiet controls. | 72/72 | `:/^Give Oubliette directional listening` |
+| 2026-12-20 | Warm views | Index the grid directly as rays step toward the solid perimeter. Reuse the hit tile index for the wall face. Both runs passed. | 256/256 | `:/^Speed up Oubliette wall raycasts` |
 
 ## Checked separately
 
