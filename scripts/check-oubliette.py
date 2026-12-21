@@ -1090,6 +1090,54 @@ btnp=old_btnp btn=old_btn
 printh("OUBLIETTE PASS: prisoner five items, free inspect/bump/leave, stable offer, insufficient gold, exact charge, held keys, enemy turn, sold out")
 _init=nil _draw=nil _update60=nil
 '''
+motion_checks = r'''
+_init() srand(7) new_run()
+fill_map() mons={} items={} arrival=nil
+-- Leave both surfaces visible across the whole width, including the edges.
+cast_wall=function() return {d=8,u=0,side=false,key=1} end
+_draw()
+memcpy(0xa000,0x6000,0x2000)
+function check_motion(dx,dy)
+ flip()
+ view_dirty=true _draw()
+ assert(peek(0x5f54)==0,"sprite source not restored")
+ -- Sample unfaded rows independently of the backdrop cache and its packing.
+ for y in all({8,9,10,30,65,89,90,91}) do
+  local ceiling=y<view_cy
+  local z=(ceiling and 16.5 or 22)/abs(y-dy-view_cy)
+  local ty=(ceiling and 80 or 32)+flr((z-.25)*2*16)%16
+  local tx=ceiling and theme*16 or (theme-1)*32
+  for x=vx0,vx1 do
+   local u=flr((x-dx-view_cx)*z/38*16+8)%(ceiling and 16 or 32)
+   assert(pget(x,y)==sget(tx+u,ty),"ground drift at "..x..","..y)
+  end
+ end
+ for y in all({0,1,3,7,92,95,105,116,127}) do
+  for a=y*64,y*64+63 do
+   assert(peek(0x6000+a)==peek(0xa000+a),"camera moved frame or HUD")
+  end
+ end
+end
+for t=1,4 do
+ theme=t
+ for move in all({{-5,0},{5,0},{0,-2},{0,2}}) do
+  motion_x,motion_y=move[1],move[2]
+  for frame=6,0,-1 do
+   motion_t=frame
+   check_motion(flr(motion_x*frame/6+.5),flr(motion_y*frame/6+.5))
+  end
+  -- Maximum displacement when a hit coincides with the move.
+  motion_t=6 turns=0
+  for n=2,3 do
+   shake=n
+   check_motion(motion_x+n%3-1,motion_y+n%3-1)
+  end
+  shake=0
+ end
+end
+printh("OUBLIETTE PASS: floor and ceiling during turns, steps, shake and settle, fixed HUD")
+_init=nil _draw=nil _update60=nil
+'''
 effects_checks = r'''
 _init() srand(7) new_run()
 fill_map() px=9 py=9 dir=1
@@ -1129,7 +1177,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("effects", effects_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

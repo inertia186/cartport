@@ -182,7 +182,7 @@ Implementation stance:
 - The renderer blends wall detail between 1.5 and 3.5 tiles. At 2.5 tiles half the nearer texture is visible. Only the two side faces ahead on each side can carry torchlight, and the prisoner's door takes precedence.
 - Each species has its own projected size. Walking enemies stand on the floor while bats and wraiths float. Health bars appear on nearby or wounded monsters.
 - Chests use a 16×16 sprite with a flat wooden lid, dark lid seam, iron straps, and a brass lock. Their larger projected size distinguishes them from loose pickups and preserves the box silhouette at a distance.
-- Floor and ceiling textures converge toward the horizon. Their backdrop is cached in RAM `0x8000..0x9fff` and rebuilt with the wall strips when the theme changes. This memory range is reserved for rendering.
+- Floor and ceiling textures follow the walls through the six-frame settle and screen shake. The frame and HUD stay fixed. When the theme changes, the renderer projects a 144×90 backdrop with eight extra pixels on each side and three above and below. PICO-8 packs two pixels per byte, so the renderer caches even and odd pixel alignments at `0xc000` and `0xe000`. Each redraw copies the visible part of each row from one of these two banks.
 - Walls, openings, floor and ceiling fade to black from four to eight tiles using 16 stable coverage steps. Waiting until the wall blend finishes keeps the two dither patterns from obscuring distant passages.
 - Screen shake, stone grain, and two-frame torch animation do not consume gameplay RNG.
 - Native scanline palette switching (`0x5f5f`, `0x5f70..0x5f7f`) gives rows 8–91 the dungeon palette while the title strip and bottom HUD retain the UI palette. Stone gains a warm highlight and brown shadow tone. World blues and skin tones also have their own mappings. Both display palettes are applied after sprite blits and masonry blending reset them. The title illustration and the action and death panels fit inside the dungeon palette band.
@@ -193,6 +193,12 @@ Implementation stance:
 - Browser and cartridge exports are generated from the `.p8` cart after validation.
 
 ## Visual verification
+
+The native motion check samples the floor and ceiling across the full viewport
+in all four themes. It checks every frame of both turns and both step directions,
+including the settled view, plus maximum shake in each direction. It also checks
+that the frame and HUD stay in place. For stills, run
+`python3 scripts/render-oubliette.py --scenes turn-feedback walk-feedback hit-feedback --output /tmp/oubliette-motion`.
 
 `visual-proof/prisoner/` shows the door at three distances, on a side wall, and in a generated floor, plus the offer, insufficient-gold, and sold-out menus. Reproduce with `python3 scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/prisoner --scenes prisoner-near prisoner-middle prisoner-far prisoner-side prisoner-offer prisoner-poor prisoner-sold prisoner-generated`. Native checks cover 64 seeded placements, the spawn boundary, all five items, stable stock, purchases and enemy turns, free choices, held keys, sold-out state, door orientation/occlusion, RNG preservation, and rendering cost. Native check carts include unchanged function bodies reachable from each fixture, and split menu rendering from input checks, to fit PICO-8's token limit; exports use the full cart.
 

@@ -777,10 +777,7 @@ function draw_view()
  end
 
  if backdrop_theme!=theme then
-  cls(0)
-  draw_ground(true)
-  draw_ground(false)
-  memcpy(0x8000,0x6000,0x2000)
+  cache_ground()
   -- One 32x32 wall per theme. Bake sconce light and distant values
   -- once, keeping all three versions aligned at every wall intersection.
   local lit=split("14,14,4,3,4,13,6,7,8,9,10,11,5,15,2,15")
@@ -795,7 +792,13 @@ function draw_view()
   end
   backdrop_theme=theme
  end
- memcpy(0x6000,0x8000,0x2000)
+ -- Crop the padded 144x90 backdrop at the nearest camera pixel.
+ local dx,dy=flr(ox+.5),flr(oy+.5)
+ local src=0xc000+dx%2*0x2000+(3-dy)*72+flr((8-dx)/2)
+ for y=vy0,vy1 do
+  memcpy(0x6000+y*64,src,64)
+  src+=72
+ end
 
  -- Floor and ceiling openings share the ground projection. Walls cover them.
  local actors={}
@@ -962,10 +965,37 @@ function rect_for_depth(d)
  return {flr(view_cx-19/z),flr(view_cy-16.5/z),ceil(view_cx+19/z),ceil(view_cy+22/z)}
 end
 
+function cache_ground()
+ -- Two 72px strips leave eight spare pixels at each edge. Keep the
+ -- projection and the 4x4 fade aligned across the join at x=64.
+ for x=-8,64,72 do
+  cls(0)
+  camera(x,0)
+  draw_ground(true,x)
+  draw_ground(false,x)
+  camera()
+  -- Each byte holds two pixels. Cache both alignments so even a
+  -- one-pixel turn needs only one copy per scanline.
+  for bank=0xc000,0xe000,0x2000 do
+   if bank==0xe000 then
+    poke(0x5f54,0x60)
+    palt(0,false)
+    sspr(1,5,72,90,0,5)
+    palt()
+    poke(0x5f54,0)
+   end
+   for y=5,94 do
+    memcpy(bank+(y-5)*72+(x+8)/2,0x6000+y*64,36)
+   end
+  end
+ end
+ cls(0)
+end
+
 -- Project a 16x16 vault and a two-slab 32x16 floor from the same eye.
-function draw_ground(ceiling)
- local ya=ceiling and vy0 or view_cy+2
- local yb=ceiling and view_cy-1 or vy1
+function draw_ground(ceiling,left)
+ local ya=ceiling and vy0-3 or view_cy+2
+ local yb=ceiling and view_cy-1 or vy1+3
  local width=ceiling and 16 or 32
  local tx=ceiling and theme*16 or (theme-1)*32
  for y=ya,yb do
@@ -973,11 +1003,12 @@ function draw_ground(ceiling)
   local z=(ceiling and 16.5 or 22)/max(1,dist)
   local world_z=(z-.25)*2
   local ty=(ceiling and 80 or 32)+flr(world_z*16)%16
-  for x=vx0,vx1 do
+  -- The odd alignment needs one extra source pixel on the right.
+  for x=left,left+72 do
    local u=flr((x-view_cx)*z/38*16+8)%width
    pset(x,y,sget(tx+u,ty))
   end
-  darken(vx0,y,vx1,y,world_z)
+  darken(left,y,left+72,y,world_z)
  end
 end
 

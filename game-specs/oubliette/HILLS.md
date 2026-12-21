@@ -3,13 +3,14 @@
 **All three hills reached their targets.**
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
-The full cartridge uses 7,184 of 8,192 tokens, leaving 1,008 free.
+The climb left 1,008 tokens free. After [feature spending](#feature-spending),
+the full cartridge uses 7,325 of 8,192 tokens, leaving 867 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 1,008 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 867 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -92,8 +93,8 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 1,000
-free tokens. It rejected the pre-climb cart at `7c284e7`. When a feature
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 867
+free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
 
@@ -108,6 +109,14 @@ menu, message and RNG state after each input.
 **Ceiling.** Free tokens measure room for code. They say nothing about
 compressed size, CPU cost or readability. Record later feature spending
 separately so the reserve can serve its purpose.
+
+### Feature spending
+
+On 2026-12-21, floor and ceiling motion spent 141 of the 1,008 tokens
+available at `fc63126`. Two full-cart measurements confirmed 867 free.
+All 256 settled views matched the previous framebuffer and palette bytes.
+The same views with a five-pixel right turn peaked at 0.4381 CPU. Baking
+the backdrop on the first draw of seed 7 went from 1.7612 to 2.1836 CPU.
 
 ## Recording a climb
 
