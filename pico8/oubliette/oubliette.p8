@@ -373,21 +373,19 @@ function place_mons(n)
 end
 
 function turn_left()
- motion_t=6 motion_x=-5 motion_y=0
+ motion_t,motion_x,motion_y=6,-5,0
  dir=(dir+2)%4+1
  tick("turn left")
 end
 
 function turn_right()
- motion_t=6 motion_x=5 motion_y=0
+ motion_t,motion_x,motion_y=6,5,0
  dir=dir%4+1
  tick("turn right")
 end
 
 function walk(step)
- local v=dirs[dir]
- local nx=px+v[1]*step
- local ny=py+v[2]*step
+ local nx,ny=front(step)
  local m=monster_at(nx,ny)
 
  if m then
@@ -404,19 +402,23 @@ function walk(step)
   return
  end
 
- px=nx
- py=ny
- motion_t=6 motion_x=0 motion_y=step*2
- pickup_here()
- if cell(px,py)==tiles.grate then open_actions({grate=true}) end
+ px,py=nx,ny
+ motion_t,motion_x,motion_y=6,0,step*2
+ local it=item_at(px,py)
+ if it then take_item(it) end
+ inspect_grate(px,py)
  tick()
 end
 
-function use_z()
- if cell(px,py)==tiles.grate then
+function inspect_grate(x,y)
+ if cell(x,y)==tiles.grate then
   open_actions({grate=true})
-  return
+  return true
  end
+end
+
+function use_z()
+ if inspect_grate(px,py) then return end
 
  if notches>0 then
   for d=1,4 do
@@ -431,7 +433,7 @@ function use_z()
   end
  end
 
- local x,y=front(1,0)
+ local x,y=front(1)
  if prisoner_at(x,y) then open_actions(prisoner) return end
  local m=monster_at(x,y)
  if m then
@@ -439,21 +441,13 @@ function use_z()
   return
  end
 
- if cell(x,y)==tiles.grate then open_actions({grate=true}) return end
+ if inspect_grate(x,y) then return end
 
  local it=item_at(px,py)
  if it and it.t==7 then open_actions(it) return end
  it=item_at(x,y)
  if it and open_cell(x,y) then
-  if it.t==7 then
-   open_actions(it)
-  else
-   px=x
-   py=y
-   motion_t=6 motion_x=0 motion_y=2
-   take_item(it)
-   tick()
-  end
+  if it.t==7 then open_actions(it) else walk(1) end
   return
  end
 
@@ -466,32 +460,44 @@ function use_z()
  end
 end
 
+function add_action(name,hint,run,free)
+ add(action_list,{n=name,hint=hint,run=run,free=free})
+end
+
 function open_actions(lock)
  action_lock,action_list=lock,{}
- if lock and lock.trader then
-  say("thrown in, like you. gold buys hope.")
-  if not lock.sold then
-   add(action_list,{n="buy "..lock.name,hint=lock.price.." gold / one item",free=gold<lock.price,run=buy_prisoner_item})
+ if lock then
+  local leave="leave it locked"
+  if lock.trader then
+   say("thrown in, like you. gold buys hope.")
+   if not lock.sold then
+    add_action("buy "..lock.name,lock.price.." gold / one item",buy_prisoner_item,gold<lock.price)
+   end
+   leave=lock.sold and "nothing left, friend" or "keep your gold"
+  else
+   local hint=lock.grate and "1 key / descend" or "1 key / open the chest"
+   add_action("use a key",keys>0 and hint or "no keys",use_lock_key,keys<=0)
+   add_action("break the lock",lock_break_hint(),break_lock)
   end
-  add(action_list,{n="leave",hint=lock.sold and "nothing left, friend" or "keep your gold",free=true,run=function() end})
- elseif lock then
-  add(action_list,{n="use a key",hint=keys>0 and (lock.grate and "1 key / descend" or "1 key / open the chest") or "no keys",free=keys<=0,run=use_lock_key})
-  add(action_list,{n="break the lock",hint=lock_break_hint(),run=break_lock})
-  add(action_list,{n="leave",hint="leave it locked",free=true,run=function() end})
+  add_action("leave",leave,function() end,true)
  else
-  add(action_list,{n="listen",hint="locate nearby foes",run=listen_turn})
+  add_action("listen","locate nearby foes",listen_turn)
   if food>0 then
-   add(action_list,{n="eat",hint=hp==maxhp and "hp full / keep food" or "1 food +"..(2+lvl).."hp if safe",run=eat_food})
+   add_action("eat",hp==maxhp and "hp full / keep food" or "1 food +"..(2+lvl).."hp if safe",eat_food)
   end
  end
  action_index,action_keys_held=1,true
  state,view_dirty="actions",true
 end
 
+function distance(m,x,y)
+ return abs(m.x-x)+abs(m.y-y)
+end
+
 function eat_food()
  if food<=0 then say("no food") return end
  for m in all(mons) do
-  if m.hp>0 and abs(m.x-px)+abs(m.y-py)==1 then
+  if m.hp>0 and distance(m,px,py)==1 then
    tick("can't eat in combat",true)
    return
   end
@@ -531,10 +537,9 @@ function tick(t,resting)
  turns+=1
  if t then say(t) end
  monsters_act()
- if def<armor then shield_loss=armor-def shield_t=45 end
+ if def<armor then shield_loss,shield_t=armor-def,45 end
  if hp<=0 then
-  hp=0
-  state="dead"
+  hp,state=0,"dead"
   rest_death=resting==true
   say("you fall on floor "..floor_n)
  end
@@ -559,11 +564,6 @@ function item_at(x,y)
   if it.x==x and it.y==y then return it end
  end
  return nil
-end
-
-function pickup_here()
- local it=item_at(px,py)
- if it then take_item(it) end
 end
 
 function take_item(it)
@@ -642,27 +642,28 @@ end
 
 function hit_monster(m,thrown_damage)
  hit_t=10
+ local species=mon_db[m.t]
  local dmg=thrown_damage or max(1,atk+notches+flr(rnd(4))-1-(m.elite and 1 or 0))
  m.hp-=dmg
  shake=3
  sfx(0)
  if m.hp<=0 then
-  xp+=(mon_db[m.t].xp+floor_n)*(m.mass or 1)
-  gold+=(flr(rnd(4))+m.t)*(m.mass or 1)
-  say(mon_db[m.t].n.." undone")
+  local mass=m.mass or 1
+  xp+=(species.xp+floor_n)*mass
+  gold+=(flr(rnd(4))+m.t)*mass
+  say(species.n.." undone")
   if rnd()<.14 then add(items,{x=m.x,y=m.y,t=1}) end
   level_check()
  else
   m.wake=60
-  say((thrown_damage and "throw " or "hit ")..mon_db[m.t].n.." -"..dmg)
+  say((thrown_damage and "throw " or "hit ")..species.n.." -"..dmg)
  end
  tick()
 end
 
 function level_check()
- local need=lvl*10
- while xp>=need do
-  xp-=need
+ while xp>=lvl*10 do
+  xp-=lvl*10
   lvl+=1
   maxhp+=5
   hp=maxhp
@@ -670,7 +671,6 @@ function level_check()
   if lvl%2==0 then def+=1 end
   say("level "..lvl)
   sfx(2)
-  need=lvl*10
  end
 end
 
@@ -680,17 +680,17 @@ function monsters_act()
   if m.hp>0 and not acted[m] then
    acted[m]=true
    if not (m.t==2 and combine_slime(m,acted)) then
-    local d=abs(m.x-px)+abs(m.y-py)
+    local d=distance(m,px,py)
     if d==1 then
+     local species=mon_db[m.t]
      local fx,fy=front(1)
      local exposed=m.x!=fx or m.y!=fy
      local dmg=max(1,m.atk-def+flr(rnd(3))-1)
      if exposed then dmg+=1 end
      hp-=dmg
-     hurt_t=10
-     shake=5
-     say(mon_db[m.t].n..(exposed and " flanks -" or " hits -")..dmg)
-     if def>0 and m.t!=2 and rnd()<min(.75,mon_db[m.t].breakage+max(0,m.atk-mon_db[m.t].a)*.05+(m.elite and .10 or 0)) then
+     hurt_t,shake=10,5
+     say(species.n..(exposed and " flanks -" or " hits -")..dmg)
+     if def>0 and m.t!=2 and rnd()<min(.75,species.breakage+max(0,m.atk-species.a)*.05+(m.elite and .10 or 0)) then
       def-=1
       say(msg.." / shield -1")
      end
@@ -709,7 +709,7 @@ end
 
 function combine_slime(m,acted)
  for other in all(mons) do
-  if other.t==2 and other.hp>0 and not acted[other] and abs(m.x-other.x)+abs(m.y-other.y)==1 then
+  if other.t==2 and other.hp>0 and not acted[other] and distance(m,other.x,other.y)==1 then
    m.hp+=other.hp
    m.mhp+=other.mhp
    m.atk+=other.atk
@@ -718,7 +718,7 @@ function combine_slime(m,acted)
    m.wake=max(m.wake,other.wake)
    other.hp=0
    acted[other]=true
-   if abs(m.x-px)+abs(m.y-py)<=4 and has_line(m.x,m.y,px,py) then
+   if distance(m,px,py)<=4 and has_line(m.x,m.y,px,py) then
     say("slimes combine x"..m.mass)
    end
    return true
@@ -726,29 +726,22 @@ function combine_slime(m,acted)
  end
 end
 
-function has_line(x1,y1,x2,y2)
- if x1==x2 then
-  local a=min(y1,y2)+1
-  local b=max(y1,y2)-1
-  for y=a,b do if not open_cell(x1,y) then return false end end
-  return true
+function has_line(x,y,tx,ty)
+ local dx,dy=tx-x,ty-y
+ if dx!=0 and dy!=0 then return abs(dx)+abs(dy)<4 end
+ for i=1,abs(dx)+abs(dy)-1 do
+  x+=sgn(dx)
+  y+=sgn(dy)
+  if not open_cell(x,y) then return false end
  end
- if y1==y2 then
-  local a=min(x1,x2)+1
-  local b=max(x1,x2)-1
-  for x=a,b do if not open_cell(x,y1) then return false end end
-  return true
- end
- return abs(x1-x2)+abs(y1-y2)<4
+ return true
 end
 
 function hunt(m)
- local dx=sgn(px-m.x)
- local dy=sgn(py-m.y)
- if abs(px-m.x)>abs(py-m.y) then dy=0
- elseif abs(py-m.y)>abs(px-m.x) then dx=0
- elseif rnd()<.5 then dx=0 else dy=0 end
- move_mon(m,m.x+dx,m.y+dy)
+ local dx,dy=px-m.x,py-m.y
+ local a,b=abs(dx),abs(dy)
+ if a<b or (a==b and rnd()<.5) then dx=0 else dy=0 end
+ move_mon(m,m.x+sgn(dx),m.y+sgn(dy))
 end
 
 function wander(m)
@@ -758,8 +751,7 @@ end
 
 function move_mon(m,x,y)
  if open_cell(x,y) and not monster_at(x,y) and (x!=px or y!=py) then
-  m.x=x
-  m.y=y
+  m.x,m.y=x,y
  end
 end
 
