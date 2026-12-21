@@ -564,9 +564,9 @@ function press(n)
 end
 srand(21) local expected=rnd() srand(21)
 press(5)
-assert(state=="actions" and #action_list==2 and action_list[1].n=="eat" and action_list[2].n=="listen","food menu choices")
-press(3) assert(action_index==2,"down does not choose listen")
-press(2) assert(action_index==1,"up does not choose eat")
+assert(state=="actions" and #action_list==2 and action_index==1 and action_list[1].n=="listen","listen is not the default with food")
+press(3) assert(action_index==2 and action_list[2].n=="eat","down does not choose eat")
+press(2) assert(action_index==1,"up does not choose listen")
 press(2) assert(action_index==2,"menu selection does not wrap")
 press(0) press(1)
 assert(dir==1 and px==9 and py==9,"menu arrows move player")
@@ -575,35 +575,34 @@ press(5)
 assert(state=="play" and turns==0 and enemy.y==7 and hp==10 and food==3,"menu opening/navigation/cancel spends resources or enemy turn")
 -- Held menu/confirm keys must not cancel or trigger a gameplay action.
 key=5 _update60() _update60()
-assert(state=="actions" and turns==0,"held X closes menu")
+assert(state=="actions" and turns==0 and action_index==1,"held X closes menu or reopening keeps eat selected")
 key=-1 _update60()
-press(3)
 key=4 _update60() _update60()
 assert(state=="play" and turns==1 and enemy.y==8,"listen skips or doubles enemy move")
 assert(msg=="claws scratch ahead." and msg_t>0,"menu confirmation lost Listen cue")
 assert(food==3 and hp==10 and notches==2 and enemy.hp==100,"listen consumes food/heals or held Z attacks")
 key=-1 _update60()
-press(5) press(4)
+press(5) press(3) press(4)
 assert(food==3 and hp<10 and turns==2 and enemy.hp==100,"combat eating heals, attacks, or wastes food")
 hp=1
-press(5) press(3) press(4)
+press(5) press(4)
 assert(state=="dead" and rest_death and food==3 and turns==3,"fatal listen loses rest achievement")
 press(4)
 assert(state=="play" and not rest_death,"restart retains menu/death state")
 mons={} items={} hp=10 maxhp=31 lvl=2 food=1
-press(5) press(4)
+press(5) press(3) press(4)
 assert(state=="play" and hp==14 and food==0 and turns==1,"eat does not heal/consume exactly once")
 press(5)
 assert(#action_list==1 and action_list[1].n=="listen","empty inventory still offers eat")
 press(2) press(3)
 assert(action_index==1,"single-action menu selection escapes list")
 press(4)
-assert(food==0 and hp==14 and turns==2,"empty-inventory listen changes supplies or healing")
+assert(state=="play" and msg=="silence." and food==0 and hp==14 and turns==2,"empty-inventory listen changes supplies or healing")
 hp=maxhp food=2
-press(5) press(4)
+press(5) press(3) press(4)
 assert(food==2 and hp==maxhp and turns==3,"full-health eating wastes food or skips turn")
 hp=maxhp-1
-press(5) press(4)
+press(5) press(3) press(4)
 assert(food==1 and hp==maxhp and turns==4,"eating exceeds maxhp")
 btnp=old_btnp btn=old_btn
 printh("OUBLIETTE PASS: action menu choices/navigation/cancel/palette/RNG, held keys, listen with food, eating/supplies/combat/full health, fatal listen/restart")
@@ -690,14 +689,24 @@ assert(state=="dead" and turns==1 and keys==2 and #items==1,"fatal arrival opens
 c,m=chest_scene() mons={} open_actions(c)
 key=-1 _update60()
 press(5) press(5)
-assert(state=="actions" and not action_lock and action_list[1].n=="eat","chest menu leaks into normal actions")
+assert(state=="actions" and not action_lock and action_list[action_index].n=="listen","chest menu leaks into normal actions")
 btnp=old_btnp btn=old_btn rnd=old_rnd
 printh("OUBLIETTE PASS: chest arrival/inspection/choices/cancel/held keys, keys/rewards, break chance/retries/enemy turns/death, HUD visibility, action menu reset")
 _init=nil _draw=nil _update60=nil
 '''
 menu_render_checks = r'''
 _init() new_run() mons={}
-open_actions() view_dirty=true _draw()
+-- Compare Listen, Eat and the single-choice menu with the same play frame.
+for i=1,3 do
+ if i==3 then food=0 end
+ state="play" view_dirty=true _draw()
+ memcpy(0xa000,0x6000,0x2000)
+ open_actions() action_index=i==2 and 2 or 1 _draw()
+ assert(pget(6,i==1 and 14 or i==2 and 23 or 19)==9,"missing action highlight")
+ for offset=41*64,0x1fff do
+  assert(peek(0x6000+offset)==peek(0xa000+offset),"action strip covers corridor or HUD")
+ end
+end
 assert(peek(0x5f5f)==0x10 and peek(0x5f60+13)==world_palette[14],"menu changes dungeon palette")
 -- A failed attempt can leave the three-choice menu open during shield loss.
 shield_t=45 shield_loss=1
@@ -717,7 +726,7 @@ for screen in all({"actions","dead","rest"}) do
  end
  msg_t=timer
 end
-printh("OUBLIETTE PASS: menu palette, shield badge, lock and death HUD visibility")
+printh("OUBLIETTE PASS: action strip selection and sightline, menu palette, shield badge, lock and death HUD visibility")
 _init=nil _draw=nil _update60=nil
 '''
 grate_checks = r'''

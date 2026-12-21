@@ -569,10 +569,10 @@ function open_actions(lock)
   add(action_list,{n="break the lock",hint=lock_break_hint(),run=break_lock})
   add(action_list,{n="leave",hint="leave it locked",free=true,run=function() end})
  else
+  add(action_list,{n="listen",hint="locate nearby foes",run=listen_turn})
   if food>0 then
-   add(action_list,{n="eat",hint=hp==maxhp and "hp full / keep food" or "1 food: +"..(2+lvl).." hp if safe",run=eat_food})
+   add(action_list,{n="eat",hint=hp==maxhp and "hp full / keep food" or "1 food +"..(2+lvl).."hp if safe",run=eat_food})
   end
-  add(action_list,{n="listen",hint="hear nearby creatures",run=listen_turn})
  end
  action_index=1
  action_keys_held=true
@@ -1297,14 +1297,36 @@ end
 
 function draw_actions()
  local lock=action_lock
- local trade=lock and lock.trader
+ local a=action_list[action_index]
+ local cost=a.free and "no turn spent" or "enemies get a turn"
+ local controls="up/down  z act  x back"
+ if not lock then
+  -- Keep the sightline and the floor clear while choosing a turn.
+  panel(3,10,124,39,0,5)
+  local single=#action_list==1
+  for i=1,#action_list do
+   local y=single and 19 or 14+(i-1)*9
+   if i==action_index then
+    rectfill(6,y-1,38,y+5,9)
+    print(">",7,y,0)
+   end
+   print(action_list[i].n,13,y,i==action_index and 0 or 6)
+  end
+  line(41,13,41,28,5)
+  print(a.hint,44,14,7)
+  print(cost,44,23,10)
+  rectfill(5,30,122,37,1)
+  centered(single and "z act  x back" or controls,32,6)
+  return
+ end
+ local trade=lock.trader
  -- Keep row 83 clear for shield loss after a failed lock attempt.
  local footer=28+#action_list*10
  panel(10,11,117,footer+23,0,5)
  rectfill(12,13,115,22,1)
- print(trade and "prisoner" or lock and (lock.grate and "grate" or "chest") or "actions",16,16,7)
- draw_sprite(trade and sp_coin or lock and sp_key or sp_ration,70,14,8,8,false)
- print(trade and "gold "..short_n(gold) or lock and "keys "..short_n(keys) or "food "..short_n(food),81,16,10)
+ print(trade and "prisoner" or lock.grate and "grate" or "chest",16,16,7)
+ draw_sprite(trade and sp_coin or sp_key,70,14,8,8,false)
+ print(trade and "gold "..short_n(gold) or "keys "..short_n(keys),81,16,10)
  for i=1,#action_list do
   local a=action_list[i]
   local y=27+(i-1)*10
@@ -1314,12 +1336,11 @@ function draw_actions()
   end
   print(a.n,27,y,i==action_index and 0 or 6)
  end
- local a=action_list[action_index]
  line(15,footer-3,112,footer-3,5)
  centered(a.hint,footer,7)
- centered(a.free and "no turn spent" or "enemies get a turn",footer+7,a.free and 6 or 10)
+ centered(cost,footer+7,a.free and 6 or 10)
  rectfill(12,footer+14,115,footer+21,1)
- centered("up/down  z act  x back",footer+16,6)
+ centered(controls,footer+16,6)
 end
 
 function draw_title()

@@ -8,7 +8,7 @@ sound came from. This climb covers text clues.
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 251/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 550 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 450 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -36,8 +36,10 @@ no credit.
 
 **Regression check.** The [native suite](../../scripts/check-oubliette.py)
 checks all 72 directions plus 24 head-on cases, empty corridors, blocked
-paths, ties, range, combat priority and the menu input path. The original
-measure and its four quiet controls are unchanged.
+paths, ties, range, combat priority and the menu input path. The runner
+finds Listen by name so menu order can change without changing the 72
+cases or the four quiet controls. The input checks verify that X then Z
+listens with or without food.
 
 **Ceiling.** This score tests text in a straight corridor. It cannot judge
 audio, whether the clue fits on screen, or whether a player acts on it.
@@ -71,7 +73,8 @@ handling and browser performance.
 ## Free cartridge tokens
 
 One point is one free PICO-8 code token. The baseline used 7,553 of 8,192.
-Directional listening spent 89 tokens, bringing usage to 7,642. The runner appends
+Directional listening spent 89 tokens, bringing usage to 7,642. The compact
+action strip spent another 100, bringing usage to 7,742. The runner appends
 1,000 three-token assignments to a temporary copy and subtracts 3,000 from
 PICO-8's reported total. PICO-8 can stay open on the size error, so the
 runner bounds the wait and requires the native count.

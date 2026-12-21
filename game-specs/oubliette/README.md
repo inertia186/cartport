@@ -15,7 +15,7 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - Up: move forward or bump/attack a monster.
 - Down: step backward. An enemy behind you blocks retreat without taking damage; the attempt still spends a turn and enemies act.
 - Z: inspect the grate underfoot; otherwise throw one blade notch at the first enemy straight ahead within four tiles. Walls stop targeting. Without notches, attack an adjacent enemy. When no attack occurs, inspect a grate in front or a chest underfoot/in front, pick up another item in front, or use a potion.
-- X: open the actions menu. Up/down selects, Z acts, and X cancels. Opening, navigating, and canceling are free; selecting an action spends one turn. Movement and attacks are paused while the menu is open.
+- **X then Z** listens. **X, Down, Z** eats if you have food. X always opens the menu with Listen selected. Up/down changes the selection, Z confirms, and X cancels. Only confirming costs a turn. Movement and attacks pause while the menu is open.
 - Eat appears when you have food. It consumes one ration and heals up to `2 + level` HP when safe. At full health, it keeps the ration. An adjacent living enemy prevents eating; the turn is spent and enemies act, but no ration is consumed.
 - Listen is always available. It costs one turn and leaves your food intact. Before enemies act, you hear the nearest living creature up to six tiles away along a straight, open passage. Walls and corners block the clue. Equal distances favor right, behind, left, then ahead. If nothing is in earshot, the message reads "silence." An attack, a nearby slime merge, or death can replace the clue.
 - Listen uses text. Rats scratch, slimes make wet slaps, bats beat their wings, skeletons rattle, goblins scuff their boots, and wraiths whisper. Directions are relative to your current heading.
@@ -39,9 +39,12 @@ the same 126×84 view. The red HP and blue XP bars leave a visible pixel for
 any positive amount. Six new 8×8 icons identify both loose items and supplies
 in the HUD. Counts show through 999, then display `+++`.
 
-The action menu highlights the current selection in gold. Its header shows
-the relevant supply, and the footer warns in yellow when enemies get a turn.
-The lock prompt leaves room for shield loss and the result of the attempt.
+The [action strip](visual-proof/interface/actions-rat.png) sits above the
+corridor. It highlights the selected action in gold, explains its effect
+and warns in yellow that enemies get a turn. Without food, only Listen and
+the confirm and cancel controls appear. Lock and trade prompts keep their
+supply counts in the header. The lock prompt leaves room for shield loss
+and the result of the attempt.
 Both death screens keep the final stats visible. Only exploration shows the
 movement shortcuts when a message expires.
 
@@ -52,7 +55,7 @@ regenerate the current captures, run
 
 ```sh
 python3 scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/interface \
-  --scenes title arrival-first controls hud-counts item-ration actions-food actions-idle \
+  --scenes title arrival-first controls hud-counts item-ration actions-food actions-idle actions-rat \
   lock-notches lock-shield-loss prisoner-offer rest-in-pieces
 ```
 

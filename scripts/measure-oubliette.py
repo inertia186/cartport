@@ -77,8 +77,12 @@ for facing=1,4 do
    local v=dirs[(facing+angle-1)%4+1]
    for j=0,3 do set_cell(9+v[1]*j,9+v[2]*j,tiles.floor) end
    if t>0 then add(mons,{x=9+v[1]*3,y=9+v[2]*3,t=t,hp=6,mhp=6,atk=2,wake=0}) end
-   open_actions() assert(action_list[2].n=="listen")
-   state="play" action_list[2].run()
+   open_actions()
+   local listen
+   for a in all(action_list) do
+    if a.n=="listen" then listen=a.run end
+   end
+   state="play" listen()
    assert(turns==1 and hp==26 and food==3 and dir==facing and px==9 and py==9)
    if t>0 then assert(mons[1].x==9+v[1]*2 and mons[1].y==9+v[2]*2) end
    printh("cue "..facing.." "..t.." "..angle.." "..(msg_t>0 and msg or ""))
