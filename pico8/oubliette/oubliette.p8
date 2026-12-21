@@ -193,11 +193,7 @@ end
 
 function fill_map()
  prisoner=nil
- for y=0,mh-1 do
-  for x=0,mw-1 do
-   set_cell(x,y,tiles.wall)
-  end
- end
+ for i=1,mw*mh do g[i]=tiles.wall end
 end
 
 function carve_dungeon()
@@ -270,10 +266,11 @@ function carve_dungeon()
 end
 
 function free_floor()
+ -- Interior tiles are x+y-2 steps from (1,1) without walls.
  local choices={}
  for y=1,mh-2 do
   for x=1,mw-2 do
-   if cell(x,y)==tiles.floor and abs(x-1)+abs(y-1)>4 and not monster_at(x,y) and not item_at(x,y) then
+   if cell(x,y)==tiles.floor and x+y>6 and not monster_at(x,y) and not item_at(x,y) then
     add(choices,{x,y})
    end
   end
@@ -283,27 +280,25 @@ function free_floor()
  return p[1],p[2]
 end
 
+function exits(x,y)
+ local n=0
+ for v in all(dirs) do
+  if open_cell(x+v[1],y+v[2]) then n+=1 end
+ end
+ return n
+end
+
 function place_prisoner()
  prisoner=nil
  if rnd()>=.5 then return end
  local choices={}
  for y=1,mh-2 do
   for x=1,mw-2 do
-   if cell(x,y)==tiles.floor and x+y>10 then
-    local exits=0
+   if cell(x,y)==tiles.floor and x+y>10 and exits(x,y)<=2 then
     for v in all(dirs) do
-     if open_cell(x+v[1],y+v[2]) then exits+=1 end
-    end
-    if exits<=2 then
-     for v in all(dirs) do
-      local wx,wy=x+v[1],y+v[2]
-      if cell(wx,wy)==tiles.wall then
-       local neighbors=0
-       for w in all(dirs) do
-        if open_cell(wx+w[1],wy+w[2]) then neighbors+=1 end
-       end
-       if neighbors==1 then add(choices,{x=wx,y=wy,key=id(wx,wy)*2+(v[2]!=0 and 1 or 0),trader=true}) end
-      end
+     local wx,wy=x+v[1],y+v[2]
+     if cell(wx,wy)==tiles.wall and exits(wx,wy)==1 then
+      add(choices,{x=wx,y=wy,key=id(wx,wy)*2+abs(v[2]),trader=true})
      end
     end
    end
@@ -312,7 +307,7 @@ function place_prisoner()
  if #choices==0 then return end
  prisoner=rnd(choices)
  local offer=rnd({{1,"potion",18},{2,"iron key",25},{4,"blade notch",30},{5,"shield",30},{6,"ration",10}})
- prisoner.t=offer[1] prisoner.name=offer[2] prisoner.price=offer[3]
+ prisoner.t,prisoner.name,prisoner.price=unpack(offer)
 end
 
 function prisoner_at(x,y)
@@ -334,35 +329,31 @@ function place_grate()
  -- Breadth-first order measures actual walking distance through the rooms.
  local queue={{1,1}}
  local visited={[id(1,1)]=true}
- local head=1
- while head<=#queue do
-  local p=queue[head]
-  head+=1
+ -- all() follows cells appended during traversal.
+ for p in all(queue) do
   for v in all(dirs) do
    local x,y=p[1]+v[1],p[2]+v[2]
-   if open_cell(x,y) and not visited[id(x,y)] then
-    visited[id(x,y)]=true
+   local k=id(x,y)
+   if open_cell(x,y) and not visited[k] then
+    visited[k]=true
     add(queue,{x,y})
    end
   end
  end
- local last=queue[#queue]
- set_cell(last[1],last[2],tiles.grate)
+ local x,y=unpack(queue[#queue])
+ set_cell(x,y,tiles.grate)
 end
 
 function place_loot(n)
+ -- Cumulative thresholds in loot order, with gold as the fallback.
+ local limits={.19,.33,.48,.58,.67,.82,1}
+ local kinds={1,2,6,4,5,7,3}
  for i=1,n do
   local x,y=free_floor()
   if not x then return end
-  local r=rnd()
-  local t=3
-  if r<.19 then t=1
-  elseif r<.33 then t=2
-  elseif r<.48 then t=6
-  elseif r<.58 then t=4
-  elseif r<.67 then t=5
-  elseif r<.82 then t=7 end
-  add(items,{x=x,y=y,t=t})
+  local r,k=rnd(),1
+  while r>=limits[k] do k+=1 end
+  add(items,{x=x,y=y,t=kinds[k]})
  end
 end
 

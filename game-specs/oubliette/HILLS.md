@@ -8,7 +8,7 @@ Players can spend a turn to locate a sound as proposed in the
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 623 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 696 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -115,6 +115,7 @@ cases are held. When a target is reached, add a regression check for it.
 | 2026-12-20 | Listening | Find the closest creature down an open passage and describe its direction. Both runs passed all four quiet controls. | 72/72 | `:/^Give Oubliette directional listening` |
 | 2026-12-20 | Warm views | Index the grid directly as rays step toward the solid perimeter. Reuse the hit tile index for the wall face. Both runs passed. | 256/256 | `:/^Speed up Oubliette wall raycasts` |
 | 2026-12-21 | Free tokens | Share player defaults and simplify sprite, palette and state initialization. (+175) | 623 | `:/^Share Oubliette startup and restart defaults` |
+| 2026-12-21 | Free tokens | Reuse neighbor counts and simplify grid, grate and loot placement. (+73) | 696 | `:/^Simplify Oubliette floor generation` |
 
 ## Checked separately
 
