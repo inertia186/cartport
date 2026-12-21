@@ -5,14 +5,9 @@ __lua__
 -- glow-up rebuild
 -- turn-by-turn first-person dungeon crawl
 
-mw=19
-mh=19
-vx0=1
-vy0=8
-vx1=126
-vy1=91
-view_cx=64
-view_cy=47
+mw,mh=19,19
+vx0,vy0,vx1,vy1=1,8,126,91
+view_cx,view_cy=64,47
 
 -- The middle band has its own stone, fire, and shadow colours.
 world_palette=split("0,129,133,131,4,5,6,7,8,9,10,11,140,134,128,143")
@@ -31,87 +26,43 @@ tiles={
 
 themes=split("crypt,moss,brick,pit")
 
-sp_rat=0
-sp_slime=2
-sp_bat=4
-sp_skel=6
-sp_gob=8
-sp_wraith=10
-sp_potion=32
-sp_key=33
-sp_coin=34
-sp_sword=35
-sp_shield=36
-sp_ration=37
-sp_chest=46
-sp_grate=12
-sp_shaft=14
-sp_torch=170
-
-mon_spr={sp_rat,sp_slime,sp_bat,sp_skel,sp_gob,sp_wraith}
--- Second poses and the three in-between drawings.
-mon_idle={42,44,100,102,132,134}
-sp_ooze=38
-sp_reach=40
-sp_glide=174
-item_spr={sp_potion,sp_key,sp_coin,sp_sword,sp_shield,sp_ration,sp_chest}
+-- Sprite indices follow the species and pickup orders below.
+mon_spr=split("0,2,4,6,8,10")
+mon_idle=split("42,44,100,102,132,134")
+sp_ooze,sp_reach,sp_glide=38,40,174
+sp_grate,sp_shaft,sp_torch=12,14,170
+sp_potion,sp_key,sp_coin,sp_sword,sp_shield,sp_ration=32,33,34,35,36,37
+item_spr={sp_potion,sp_key,sp_coin,sp_sword,sp_shield,sp_ration,46}
 
 -- Species: name, health, attack, XP, shield-break chance.
 mon_db={}
 for row in all(split("rat,4,1,2,0.05;slime,6,2,3,0;bat,5,2,4,0.1;skel,8,3,5,0.2;gob,10,4,7,0.3;wraith,14,5,10,0.4",";")) do
- local v=split(row)
- add(mon_db,{n=v[1],h=v[2],a=v[3],xp=v[4],breakage=v[5]})
+ local name,hp,attack,xp,wear=unpack(split(row))
+ add(mon_db,{n=name,h=hp,a=attack,xp=xp,breakage=wear})
 end
 
-g={}
-mons={}
-items={}
-
-px=1
-py=1
-dir=1
-floor_n=1
-theme=1
-turns=0
-
-hp=26
-maxhp=26
-lvl=1
-xp=0
-gold=0
-pots=1
-keys=0
-food=3
-atk=4
-notches=0
-def=0
-
-msg=""
-msg_t=0
-state="title"
-shake=0
-view_dirty=true
-torch_frame=0
-motion_t=0
-motion_x=0
-motion_y=0
-hit_t=0
-hurt_t=0
-shield_t=0
-shield_loss=0
-idle_frame=0
+function reset_player()
+ hp,maxhp,lvl,xp=26,26,1,0
+ gold,pots,keys,food=0,1,0,3
+ atk,notches,def=4,0,0
+ turns,floor_n=0,1
+ motion_t,hit_t,hurt_t,shield_t=0,0,0,0
+ rest_death,action_keys_held=false,false
+end
 
 function _init()
+ reset_player()
+ g,mons,items={},{},{}
+ px,py,dir,theme=1,1,1,1
+ shake,torch_frame,idle_frame=0,0,0
+ motion_x,motion_y,shield_loss=0,0,0
  poke(0x5f2d,1)
+ -- Rows 8..91 use the world palette (ten full bytes and four bits).
  memset(0x5f70,0,16)
- for y=vy0,vy1 do
-  local a=0x5f70+flr(y/8)
-  poke(a,peek(a)|(1<<(y%8)))
- end
+ memset(0x5f71,255,10)
+ poke(0x5f7b,15)
  state="title"
- msg="z enters the oubliette"
- msg_t=999
- view_dirty=true
+ msg,msg_t,view_dirty="z enters the oubliette",999,true
 end
 
 function _update60()
@@ -136,25 +87,16 @@ function _update60()
   view_dirty=true
  end
 
- local b0=btnp(0)
- local b1=btnp(1)
- local b2=btnp(2)
- local b3=btnp(3)
- local b4=btnp(4)
- local b5=btnp(5)
+ local b0,b1,b2,b3=btnp(0),btnp(1),btnp(2),btnp(3)
+ local b4,b5=btnp(4),btnp(5)
  -- Release the menu key before confirming, cancelling, or acting again.
  if action_keys_held then
-  b4=false b5=false
+  b4,b5=false,false
   if not btn(4) and not btn(5) then action_keys_held=false end
  end
  if b0 or b1 or b2 or b3 or b4 or b5 then view_dirty=true end
 
- if state=="title" then
-  if b4 or b5 then new_run() end
-  return
- end
-
- if state=="dead" then
+ if state=="title" or state=="dead" then
   if b4 or b5 then new_run() end
   return
  end
@@ -202,23 +144,7 @@ function _draw()
 end
 
 function new_run()
- motion_t=0 hit_t=0 hurt_t=0 shield_t=0
- rest_death=false
- action_keys_held=false
- action_lock=nil
- hp=26
- maxhp=26
- lvl=1
- xp=0
- gold=0
- pots=1
- keys=0
- food=3
- atk=4
- notches=0
- def=0
- turns=0
- floor_n=1
+ reset_player()
  state="play"
  new_floor()
  say("you land below an open shaft.")
@@ -228,20 +154,15 @@ function new_floor()
  theme=(floor_n-1)%#themes+1
  -- Preserve the first RNG draw used by existing floor seeds.
  rnd(9000)
- g={}
- mons={}
- items={}
+ g,mons,items={},{},{}
  fill_map()
  carve_dungeon()
  place_grate()
  place_loot(6+flr(floor_n*.8))
  place_mons(5+floor_n*2)
  place_prisoner()
- px=1
- py=1
- arrival={x=px,y=py}
- action_lock=nil
- dir=1
+ px,py,dir=1,1,1
+ arrival,action_lock={x=px,y=py},nil
  -- Start looking into the maze rather than directly at its boundary wall.
  for i=1,4 do
   if open_cell(px+dirs[i][1],py+dirs[i][2]) then dir=i break end
@@ -283,8 +204,7 @@ function carve_dungeon()
  -- Room sites reserve two or more solid tiles between their footprints.
  -- ponytail: a 3x3 room lattice keeps routing safe on the 19x19 map;
  -- use a larger placement search only if larger floors need freer shapes.
- rooms={}
- passages={}
+ rooms,passages={},{}
  local sites={}
  for row=0,2 do
   for col=0,2 do
@@ -556,8 +476,7 @@ function use_z()
 end
 
 function open_actions(lock)
- action_lock=lock
- action_list={}
+ action_lock,action_list=lock,{}
  if lock and lock.trader then
   say("thrown in, like you. gold buys hope.")
   if not lock.sold then
@@ -574,10 +493,8 @@ function open_actions(lock)
    add(action_list,{n="eat",hint=hp==maxhp and "hp full / keep food" or "1 food +"..(2+lvl).."hp if safe",run=eat_food})
   end
  end
- action_index=1
- action_keys_held=true
- state="actions"
- view_dirty=true
+ action_index,action_keys_held=1,true
+ state,view_dirty="actions",true
 end
 
 function eat_food()
@@ -856,9 +773,7 @@ function move_mon(m,x,y)
 end
 
 function say(t)
- msg=t
- msg_t=90
- view_dirty=true
+ msg,msg_t,view_dirty=t,90,true
 end
 
 function draw_view()
@@ -911,10 +826,8 @@ function draw_view()
  if arrival then draw_opening(arrival.x,arrival.y,true,ox,oy) end
  clip()
 
- wall_depth={}
- wall_keys={}
- local objects={}
- local torches={}
+ wall_depth,wall_keys={},{}
+ local objects,torches={},{}
  clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
  palt(0,false)
  -- A sprite's second fill colour is transparent during the detail blend.
@@ -1366,7 +1279,7 @@ function draw_dead()
  local top=rest_death and 14 or 23
  local bottom=rest_death and 81 or 73
  panel(13,top,114,bottom,0,5)
- draw_sprite(sp_wraith,22,top+5,18,18,false)
+ draw_sprite(mon_spr[6],22,top+5,18,18,false)
  print("lost below",52,top+7,8)
  centered("floor "..floor_n.."  gold "..gold,top+25,7)
  if rest_death then
