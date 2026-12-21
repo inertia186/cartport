@@ -118,7 +118,7 @@ end
     print(f"Directional cues: {score}/72 (4 quiet controls passed)")
 
 
-def tokens():
+def tokens(*, check=False):
     # Each assignment costs three tokens. Force a diagnostic on the unpruned
     # cart, then subtract only the known padding. No test callbacks are added.
     padding = 1000
@@ -127,12 +127,20 @@ def tokens():
     if not match:
         raise RuntimeError(f"No native token count: {output}")
     used = int(match[1]) - 3 * padding
-    print(f"Cartridge tokens: {used}/8192 used, {8192 - used} free")
+    free = 8192 - used
+    print(f"Cartridge tokens: {used}/8192 used, {free} free")
+    if check:
+        if free < 1000:
+            raise SystemExit("Oubliette has fewer than 1000 free tokens. Record intentional spending in HILLS.md.")
+        print("OUBLIETTE PASS: at least 1000 free cartridge tokens")
 
 
 if __name__ == "__main__":
-    measures = {"listen": listen, "render": render, "tokens": tokens,
-                "check-render": lambda: render(check=True)}
+    measures = {
+        "listen": listen, "render": render, "tokens": tokens,
+        "check-render": lambda: render(check=True),
+        "check-tokens": lambda: tokens(check=True),
+    }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measure", choices=measures)
     args = parser.parse_args()

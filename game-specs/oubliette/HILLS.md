@@ -1,14 +1,15 @@
 # Oubliette hills
 
-**Directional listening and warm dungeon views reached their targets.**
+**All three hills reached their targets.**
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
+The full cartridge uses 7,184 of 8,192 tokens, leaving 1,008 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 867 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 1,008 | ≥1,000 | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -90,6 +91,20 @@ runner bounds the wait and requires the native count.
 and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
+**Regression check.** The native suite runs
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 1,000
+free tokens. It rejected the pre-climb cart at `7c284e7`. When a feature
+intentionally spends part of the reserve, record its cost here and adjust
+the check in the same commit.
+
+**Verification.** Each step reproduced its token count twice and passed the
+native suite, 64 layout seeds, 72 listening cases, four quiet controls and
+256 warm draws. All 90 fixed scenes matched the pre-climb captures at every
+step. Comparing the final cart with `7c284e7` also gave identical framebuffers,
+palettes and RNG state across the 256 views. A temporary replay of 48 inputs
+on each of 64 seeds matched the recorded player, inventory, enemy, item,
+menu, message and RNG state after each input.
+
 **Ceiling.** Free tokens measure room for code. They say nothing about
 compressed size, CPU cost or readability. Record later feature spending
 separately so the reserve can serve its purpose.
@@ -117,6 +132,7 @@ cases are held. When a target is reached, add a regression check for it.
 | 2026-12-21 | Free tokens | Share player defaults and simplify sprite, palette and state initialization. (+175) | 623 | `:/^Share Oubliette startup and restart defaults` |
 | 2026-12-21 | Free tokens | Reuse neighbor counts and simplify grid, grate and loot placement. (+73) | 696 | `:/^Simplify Oubliette floor generation` |
 | 2026-12-21 | Free tokens | Share pickup movement, grate inspection, menu entries and enemy distance checks. (+171) | 867 | `:/^Reuse Oubliette action and combat logic` |
+| 2026-12-21 | Free tokens | Share viewport clipping, camera projection and wall strip drawing. (+141) | 1,008 | `:/^Share Oubliette rendering calculations` |
 
 ## Checked separately
 

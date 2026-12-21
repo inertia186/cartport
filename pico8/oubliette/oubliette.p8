@@ -759,9 +759,18 @@ function say(t)
  msg,msg_t,view_dirty=t,90,true
 end
 
+function clip_view()
+ clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
+end
+
+-- Project a world offset onto the forward and right axes.
+function view_offset(dx,dy)
+ local f,r=dirs[dir],dirs[dir%4+1]
+ return dx*f[1]+dy*f[2],dx*r[1]+dy*r[2]
+end
+
 function draw_view()
- local ox=motion_x*motion_t/6
- local oy=motion_y*motion_t/6
+ local ox,oy=motion_x*motion_t/6,motion_y*motion_t/6
  if shake>0 then
   ox+=(turns+shake)%3-1
   oy+=(turns*2+shake)%3-1
@@ -790,7 +799,7 @@ function draw_view()
 
  -- Floor and ceiling openings share the ground projection. Walls cover them.
  local actors={}
- clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
+ clip_view()
  for d=4,1,-1 do
   for side=-4,4 do
    local x,y=front(d,side)
@@ -807,39 +816,37 @@ function draw_view()
   end
  end
  if arrival then draw_opening(arrival.x,arrival.y,true,ox,oy) end
- clip()
 
  wall_depth,wall_keys={},{}
  local objects,torches={},{}
- clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
  palt(0,false)
  -- A sprite's second fill colour is transparent during the detail blend.
  for c=0,15 do pal(c,c,2) end
  for sx=vx0,vx1 do
   local hit=cast_wall(sx-ox)
-  local z=view_z(hit.d)
+  local depth,key=hit.d,hit.key
+  local z=view_z(depth)
   local top=view_cy-16.5/z+oy
   local bottom=view_cy+22/z+oy
-  local door=prisoner and hit.key==prisoner.key
+  local height=bottom-top+1
+  local door=prisoner and key==prisoner.key
   -- Only the two side faces ahead carry sconces. Keep the near corners dark.
-  local warm=hit.side and hit.d>=.5 and hit.d<2.5 and not door
+  local warm=hit.side and depth>=.5 and depth<2.5 and not door
   local u=flr(hit.u*32)
   -- Sample unlit stone directly. The freed 32x32 block holds four poses.
   local tx,ty=(theme-1)*32,96
   if warm then tx,ty=0,48
-  elseif hit.d>=3.5 then tx,ty=64,48 end
-  if hit.d>1.5 and hit.d<3.5 then
+  elseif depth>=3.5 then tx,ty=64,48 end
+  if depth>1.5 and depth<3.5 then
    -- Reveal medium masonry gradually over two moves, using the same geometry.
-   sspr(64+u,48,1,32,sx,top,1,bottom-top+1)
-   local detail=flr((3.5-hit.d)*8)
+   sspr(64+u,48,1,32,sx,top,1,height)
+   local detail=flr((3.5-depth)*8)
    fillp(dark_patterns[detail+1]+.75)
-   sspr(tx+u,ty,1,32,sx,top,1,bottom-top+1)
-   fillp()
-  else
-   sspr(tx+u,ty,1,32,sx,top,1,bottom-top+1)
   end
+  sspr(tx+u,ty,1,32,sx,top,1,height)
+  fillp()
   -- Sparse hanging iron links belong to the wall, never the floor or a door.
-  if theme==1 and hit.key%13==3 and u%16>=6 and u%16<=8 and not door then
+  if theme==1 and key%13==3 and abs(u%16-7)<=1 and not door then
    local h=(bottom-top)/8
    for link=1,3 do
     local y=top+h*link
@@ -849,22 +856,19 @@ function draw_view()
   if door then
    -- The barred door shares the wall projection. Stone shows around its arch.
    palt(0,true)
-   sspr(96+u,48,1,32,sx,top,1,bottom-top+1)
+   sspr(96+u,48,1,32,sx,top,1,height)
    palt(0,false)
   end
-  darken(sx,top,sx,bottom,hit.d)
-  wall_depth[sx]=hit.d
-  wall_keys[sx]=hit.key
-  if warm and not torches[hit.key] then
-   torches[hit.key]=true
-   local f=dirs[dir]
-   local right=dirs[dir%4+1]
-   local dx,dy=hit.tx-px-.5,hit.ty-py-.5
-   local d=dx*f[1]+dy*f[2]
+  darken(sx,top,sx,bottom,depth)
+  wall_depth[sx]=depth
+  wall_keys[sx]=key
+  if warm and not torches[key] then
+   torches[key]=true
+   local d,side=view_offset(hit.tx-px-.5,hit.ty-py-.5)
    if d>.4 and d<3 then
     local tz=view_z(d)
-    add(objects,{kind="torch",d=d,key=hit.key,
-     x=view_cx+38*(dx*right[1]+dy*right[2])/tz+ox,
+    add(objects,{kind="torch",d=d,key=key,
+     x=view_cx+38*side/tz+ox,
      y=view_cy-8/tz+oy,s=12/tz})
    end
   end
@@ -885,7 +889,7 @@ function draw_view()
   objects[j]=o
  end
  for o in all(objects) do draw_visible_object(o) end
- clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
+ clip_view()
  if hit_t>0 then
   local k=10-hit_t
   line(52+k,62-k,68+k,46-k,7)
@@ -897,8 +901,7 @@ function draw_view()
 end
 
 function cast_wall(sx)
- local f=dirs[dir]
- local right=dirs[dir%4+1]
+ local f,right=dirs[dir],dirs[dir%4+1]
  local slope=(sx-view_cx)/38
  -- Invert view_z(): lateral offset = slope*(.25+.5*forward distance).
  -- The ray starts inside the current tile and preserves the tuned projection.
@@ -906,14 +909,13 @@ function cast_wall(sx)
  local oy=py+.5+right[2]*slope*.25
  local dx=f[1]+right[1]*slope*.5
  local dy=f[2]+right[2]*slope*.5
- local mx,my=flr(ox),flr(oy)
+ local mx,my=px,py
  local stepx,stepy=sgn(dx),sgn(dy)
  local delta_x=dx==0 and 1024 or abs(1/dx)
  local delta_y=dy==0 and 1024 or abs(1/dy)
  local next_x=(dx<0 and ox-mx or mx+1-ox)*delta_x
  local next_y=(dy<0 and oy-my or my+1-oy)*delta_y
- local distance=0
- local axis=0
+ local distance,axis
  -- A ray crosses at most mw+mh boundaries before leaving this bounded map.
  for step=1,mw+mh do
   if next_x<next_y then
@@ -934,7 +936,7 @@ function cast_wall(sx)
 end
 
 function draw_visible_object(o)
- local start=nil
+ local start
  for x=vx0,vx1+1 do
   local visible=x<=vx1 and (o.key and wall_keys[x]==o.key or not o.key and wall_depth[x]>=o.d-.01)
   if visible and not start then start=x end
@@ -1004,10 +1006,7 @@ function draw_torch(x,y,s)
 end
 
 function draw_opening(x,y,ceiling,ox,oy)
- local f,right=dirs[dir],dirs[dir%4+1]
- local dx,dy=x-px,y-py
- local d=dx*f[1]+dy*f[2]
- local side=dx*right[1]+dy*right[2]
+ local d,side=view_offset(x-px,y-py)
  -- The wider arrival shaft leaves its far rim visible directly overhead.
  local radius=ceiling and 1 or .45
  if d+radius<=0 or d-radius>=8 then return end
@@ -1033,21 +1032,20 @@ function draw_opening(x,y,ceiling,ox,oy)
   end
  end
  palt()
- clip(vx0,vy0,vx1-vx0+1,vy1-vy0+1)
+ clip_view()
 end
 
 function draw_world_item(it,r,d)
- local cx=(r[1]+r[3])/2
+ local cx,base=(r[1]+r[3])/2,r[4]
  local s=max(4,(it.t==7 and 18 or 11)/view_z(d))
- ovalfill(cx-s/2,r[4]-5,cx+s/2,r[4]-2,1)
- draw_sprite(item_spr[it.t],cx-s/2,r[4]-s-4,s,s,false)
+ ovalfill(cx-s/2,base-5,cx+s/2,base-2,1)
+ draw_sprite(item_spr[it.t],cx-s/2,base-s-4,s,s,false)
 end
 
 -- One two-second loop. Pose and rise are visual only, in sprite pixels.
 function monster_pose(t,frame)
  local beat=frame%8
- local rise=0
- local alt=false
+ local rise,alt=0,false
  if t==1 then alt=frame==6 or frame==8 or frame==9
  elseif t==2 then
   if beat%4==3 then return sp_ooze,0 end
@@ -1067,15 +1065,15 @@ function monster_pose(t,frame)
 end
 
 function draw_world_mon(m,r,d)
- local cx=(r[1]+r[3])/2
+ local cx,base=(r[1]+r[3])/2,r[4]
  local sizes={20,24,26,32,30,32}
  local scale=m.t==2 and min(2,sqrt(m.mass or 1)) or 1
  local s=max(6,flr(sizes[m.t]*scale/view_z(d)))
- local cy=r[4]-s/2-3
+ local cy=base-s/2-3
  if m.t==3 or m.t==6 then cy-=max(2,7-d) end
  local id,rise=monster_pose(m.t,idle_frame)
  local top=cy-s/2-flr(rise*s/16)
- ovalfill(cx-s*.34,r[4]-5,cx+s*.34,r[4]-2,0)
+ ovalfill(cx-s*.34,base-5,cx+s*.34,base-2,0)
  draw_sprite(id,cx-s/2,top,s,s,m.elite and 8 or 0)
  if m.elite then
   pset(cx-3,top-2,10)
@@ -1084,12 +1082,13 @@ function draw_world_mon(m,r,d)
  end
  if m.mass and m.mass>1 then
   local label="x"..short_n(m.mass)
-  rectfill(cx-#label*2-1,r[4]-12,cx+#label*2,r[4]-6,0)
-  print(label,cx-#label*2,r[4]-11,11)
+  rectfill(cx-#label*2-1,base-12,cx+#label*2,base-6,0)
+  print(label,cx-#label*2,base-11,11)
  end
  if m.hp<m.mhp or d==1 then
-  rect(cx-s/2,cy+s/2+2,cx+s/2,cy+s/2+4,1)
-  rectfill(cx-s/2+1,cy+s/2+3,cx-s/2+flr((s-1)*m.hp/m.mhp),cy+s/2+3,8)
+  local left,y=cx-s/2,cy+s/2+3
+  rect(left,y-1,left+s,y+1,1)
+  rectfill(left+1,y,left+flr((s-1)*m.hp/m.mhp),y,8)
  end
 end
 
