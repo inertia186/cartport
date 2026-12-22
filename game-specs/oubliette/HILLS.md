@@ -1,6 +1,6 @@
 # Oubliette hills
 
-**All three hills reached their targets.**
+**All three measured hills reached their targets.**
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
@@ -152,11 +152,63 @@ draw (11/22 retained). The items still arrived. Exercise both outcomes in
 one regression when fixing the shared message handling. Preserve damage and
 shield-loss feedback too.
 
-**Future hill for automated playtesting.** First build a repeatable input
-replay that uses only information available to the player. Run a novice,
-a cautious explorer, a monster hunter, a treasure hunter and a player rushing
-the grate on the same seeds. Track survival by floor, supplies spent, gear
-wear and causes of death. Establish a baseline and decide what difference
-between strategies would be desirable before choosing a target. Keep
-difficulty unchanged for now. Watch a first-time player to learn what the
-simulations miss.
+## Future hill for automated playtesting
+
+**How long does careful health management pay off?** In an earlier version,
+an experienced player could breeze through floor 25. In the December 2026
+playtest, the player stopped watching HP and died on floor 6 with 23 potions
+left. Preserve the risk of that surprise. Check whether attentive players
+can keep getting farther while still having to decide when to heal, fight
+or leave.
+
+**Proposed measure.** Replay legal inputs in the native cart across hundreds
+of fixed starting seeds, using only information available to the player.
+Keep exploration and combat rules the same and vary when the player heals.
+Compare a player who checks HP only between fights with one who also checks
+before spending a turn in danger. Record the exact rules and repeat each
+run to verify the result. Different actions can change later random draws,
+so a shared starting seed does not guarantee identical later floors.
+
+Report the percentage of runs reaching each floor, highlighting floors 6,
+15 and 25. Track supplies spent and left at death, gear wear and killing
+blows. Then compare a novice, a cautious explorer, a monster hunter, a
+treasure hunter and a player rushing the grate on the same seeds.
+
+**Ceiling.** Watch for both extremes. Does everyone coast to floor 25, or
+do careful players hit the same wall as careless ones? Widening the survival
+gap by killing careless players earlier proves little. Replays cannot tell
+us whether a decision felt tense or a death felt fair.
+
+### Monkey Lives
+
+Borrow the replay idea from [Steve Capps' Monkey](https://folklore.org/Monkey_Lives.html).
+Use [temporary test carts](../../scripts/pico8_check_cart.py) to feed button
+presses and releases through `btn`, `btnp` and `_update60`. Keep the runner
+outside the shipping cartridge so it costs no game tokens. Generate inputs
+independently of the game's random draws. Save the cart revision, starting
+seed and exact inputs so a failure can become a regression test.
+
+| Proposed mode | How it plays | What to check |
+| --- | --- | --- |
+| Monkey | Press random buttons, including holds and simultaneous presses. | Look for crashes, extra turns, invalid positions and impossible inventory or HP values. |
+| Curious Monkey | Remember visited paths and favor unexplored passages, pickups and grates. | Can it find the way down often enough to test deeper floors? |
+| Survival Monkey | Manage health, equipment and combat deliberately. | Compare healing rules while keeping its other decisions fixed. |
+
+**Pilot on 2026-12-21 at `d5cda05`.** A temporary native PICO-8 test ran
+two random input patterns on seeds 1–32. Each run ended at death or after
+512 button taps. The weighted pattern favored forward movement and included
+short menu sequences. Neither pattern used observations to choose actions.
+
+| Input pattern | Taps | Deaths | Alive at limit | Reached floor 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Uniform random | 9,883 | 19 | 13 | 0 |
+| Weighted random | 11,066 | 17 | 15 | 0 |
+
+All 20,949 recorded events matched on replay. The turn, position, HP and
+inventory checks passed. No run left floor 1, so the pilot tells us
+nothing about difficulty at depth.
+
+**Next step.** Build a reusable runner and verify that Curious Monkey can
+reach deeper floors before setting a scaling baseline. Keep difficulty
+unchanged until we have repeatable results and an [uncoached first-time
+playtest](VISION.md#what-to-preserve). Use both to choose a target.
