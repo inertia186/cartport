@@ -90,6 +90,10 @@ Somewhere in the deeper passages, a giant pill bug scuttles up to you.
 It's harmless. Pick it up and the little armored ball becomes its own
 inventory icon. You can carry one at a time, even across floors.
 
+Try turning the ration sprite into the pill bug. The cuts in the loaf
+already divide its back into armored plates. Give it a slate-gray shell,
+a head, antennae and little legs.
+
 Any prisoner will take any pill bug in place of gold for the item he's
 offering. There's no owner to track down. He's lonely, and he already
 has a name in mind.
@@ -121,6 +125,29 @@ already opened it from underneath.
 
 Leave the question of whether the oubliette has a bottom open for now.
 
+### Landmarks from familiar sprites
+
+*I've been here. The passage back to the grate is just past those three skulls.*
+
+Footprints tell you where you've walked. Give a few rooms on each floor
+something you can recognize from another entrance. Keep each landmark in
+place for the whole visit so players can learn their way around without a map.
+
+Try giving familiar sprites a second job.
+
+| Landmark | Art to reuse |
+| --- | --- |
+| Three skulls in wall niches | Crop the skeleton's head and set each skull inside the rim of a ceiling shaft. |
+| Hanging ice | Turn a torch upside down and recolor the flame in blues and white. |
+| Moss along a mortar joint | Crop the slime below its eyes, flip the fringe and repeat it in uneven patches. |
+| Stone sarcophagus | Stretch the chest sideways and trade the wood tones for stone. |
+| Abandoned cell | Remove the face from the prisoner's door and darken the opening behind the bars. |
+| Barred window | Project the iron floor grate onto a wall. |
+
+Try preparing fixed variations when building the cartridge to save code
+tokens. Check them from across the room. Can a player still pick out the
+chest they can open or the prisoner they can talk to?
+
 ## 5. Remember earlier prisoners
 
 Keep records across runs for the deepest floor reached, the highest level
@@ -132,6 +159,9 @@ player find a trace of a previous character on the floor where they died.
 > Here, on the seventh floor, someone scratched their name.
 
 Give the player enough detail to recognize their own last run.
+
+Try a pale, eyeless version of the wraith as the ghost of your last
+character. Can you tell at a glance that it's harmless?
 
 ## What to preserve
 
