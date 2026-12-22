@@ -27,6 +27,25 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - An adjacent enemy outside the cell you face deals +1 damage after defense, including side and rear attacks. The message says "flanks" when this bonus applies. Turning toward an enemy protects you from that enemy's bonus on the ensuing enemy turn.
 - Each enemy hit can break one shield point after defense protects against that hit: rat 5%, bat 10%, skeleton 20%, goblin 30%, wraith 40%. Each attack-strength point above the species base adds 5 percentage points; elites add 10, capped at 75%. Slimes always have 0% chance, including merged and elite slimes. Breakage applies to the displayed defense total, including level-up bonuses, and the hit message adds `shield -1`. Each attacker rolls separately; defense cannot fall below zero.
 
+## Breadcrumbs
+
+Look for dusty bootprints when you [turn back](visual-proof/breadcrumbs/trail-hall.png)
+or reach a [junction](visual-proof/breadcrumbs/trail-fork.png). They show
+where you've walked on this floor. The toes point in the direction you
+last traveled into that square. Turning in place leaves the prints alone.
+Walking over them again updates their direction, even when backing up.
+
+Only successful steps leave tracks. The first step also marks the starting
+square. Prints fade with distance, disappear beyond three tiles, and leave
+grates clear. Descending or starting a new run clears the trail.
+
+Regenerate the native captures from the Cartport root with
+
+```sh
+python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/breadcrumbs \
+  --scenes trail-hall trail-fork trail-retreat trail-room trail-moss trail-brick trail-pit
+```
+
 ## Contextual hints
 
 After the turn results fade, the bottom two lines show the controls and

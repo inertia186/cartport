@@ -153,6 +153,28 @@ scenes["hud-counts"] = 'hp=126 maxhp=131 xp=999 lvl=100 floor_n=100 notches=12 d
 for kind, name in enumerate(("potion", "key", "coin", "notch", "shield", "ration"), 1):
     scenes[f"item-{name}"] = f'items={{{{x=5,y=9,t={kind}}}}}'
 scenes["wide-room"] = 'for y=7,10 do for x=3,7 do set_cell(x,y,tiles.floor) end end'
+scenes["trail-hall"] = '''
+for i=1,4 do walk(1) end
+turn_right() turn_right()
+motion_t=0 msg_t=0
+'''
+scenes["trail-fork"] = '''
+for x=2,8 do set_cell(x,9,tiles.floor) end
+px=2 py=9 dir=2
+for i=1,3 do walk(1) end
+turn_right() walk(1) turn_right() turn_right()
+motion_t=0 msg_t=0
+'''
+scenes["trail-retreat"] = 'for i=1,4 do walk(1) end walk(-1) motion_t=0 msg_t=0'
+scenes["trail-room"] = scenes["wide-room"] + '''
+px=3 py=9 dir=2
+for i=1,4 do walk(1) end
+turn_left() walk(1) turn_left() walk(1) walk(1)
+turn_left() walk(1) walk(1) turn_left() turn_left()
+motion_t=0 msg_t=0
+'''
+for material in ("moss", "brick", "pit"):
+    scenes[f"trail-{material}"] = scenes[material] + "\n" + scenes["trail-hall"]
 scenes["long-hall"] = 'for y=1,10 do set_cell(5,y,tiles.floor) end'
 for depth, name in ((4, "far"), (3, "transition"), (2, "medium")):
     scenes[f"detail-{name}"] = f'''

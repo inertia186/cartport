@@ -762,6 +762,7 @@ press(4)
 m.wake=8
 key=4 _update60() _update60() _update60()
 assert(state=="play" and floor_n==2 and turns==2 and keys==1,"key/held Z does not descend exactly once")
+assert(not trail[id(9,10)],"descent retained old tracks")
 assert(m.wake==7 and hp>=25 and hp<=26,"descent skips old-floor attack or recovery order")
 assert(px==arrival.x and py==arrival.y and not action_lock and gold==0 and pots==1,"descent loses shaft or awards chest loot")
 key=-1 _update60()
@@ -1139,6 +1140,48 @@ end
 printh("OUBLIETTE PASS: floor and ceiling during turns, steps, shake and settle, fixed HUD")
 _init=nil _draw=nil _update60=nil
 '''
+trail_checks = r'''
+_init() srand(7) new_run()
+fill_map() px=9 py=9 dir=1 mons={} items={} arrival=nil
+for y=6,9 do set_cell(9,y,tiles.floor) end
+local start,near,far=id(9,9),id(9,8),id(9,6)
+walk(-1) turn_right() turn_left()
+assert(not trail[start] and not trail[near],"wall or rotation laid tracks")
+mons={{x=9,y=8,t=1,hp=100,mhp=100,atk=1,wake=0}}
+walk(1)
+assert(not trail[start] and not trail[near],"bump attack laid tracks")
+mons={} items={{x=9,y=8,t=1}}
+use_z()
+assert(trail[start]==dirs[1] and trail[near]==dirs[1] and not trail[far],"pickup step or unvisited tile")
+turn_right() turn_left() walk(-1)
+assert(trail[near]==dirs[1] and trail[start]==dirs[3],"lost approach on turn or retreat")
+motion_t=0 shake=0 hurt_t=0 hit_t=0
+-- Compare the same view with and without prints, including occluded tiles.
+function compare(k,visible)
+ trail={} draw_view()
+ memcpy(0xa000,0x6000,0x2000)
+ trail[k]=dirs[1]
+ flip() draw_view()
+ assert(stat(1)<.5,"track draw budget")
+ local changed=false
+ for i=0,0x1fff do
+  if peek(0xa000+i)!=peek(0x6000+i) then
+   assert(i>=64*vy0 and i<64*(vy1+1),"tracks outside viewport")
+   changed=true
+  end
+ end
+ assert(changed==visible,"track visibility "..k)
+end
+srand(41) local expected=rnd() srand(41)
+compare(near,true) compare(far,true)
+set_cell(9,8,tiles.wall) compare(far,false)
+set_cell(9,8,tiles.grate) compare(near,false)
+assert(rnd()==expected,"tracks changed rng")
+new_run()
+assert(not trail[near],"restart retained tracks")
+printh("OUBLIETTE PASS: bootprints, turns, retreat, blocking, pickup, walls, grates, restart and rendering")
+_init=nil _draw=nil _update60=nil
+'''
 hint_checks = r'''
 _init() fill_map()
 px=9 py=9 dir=1 state="play"
@@ -1330,7 +1373,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

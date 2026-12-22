@@ -192,7 +192,7 @@ function open_cell(x,y)
 end
 
 function fill_map()
- prisoner=nil
+ prisoner,trail=nil,{}
  for i=1,mw*mh do g[i]=tiles.wall end
 end
 
@@ -401,6 +401,11 @@ function walk(step)
   return
  end
 
+ -- Keep the approach visible after turning at a junction. Include the start.
+ local heading=dirs[step>0 and dir or (dir+1)%4+1]
+ local from=id(px,py)
+ trail[from]=trail[from] or heading
+ trail[id(nx,ny)]=heading
  px,py=nx,ny
  motion_t,motion_x,motion_y=6,0,step*2
  local it=item_at(px,py)
@@ -824,14 +829,16 @@ function draw_view()
   src+=72
  end
 
- -- Floor and ceiling openings share the ground projection. Walls cover them.
+ -- Floor marks and openings share the ground projection. Walls cover them.
  local actors={}
  clip_view()
  for d=4,1,-1 do
   for side=-4,4 do
    local x,y=front(d,side)
    if open_cell(x,y) then
-    if cell(x,y)==tiles.grate then draw_opening(x,y,false,ox,oy) end
+    local feet=trail[id(x,y)]
+    if cell(x,y)==tiles.grate then draw_opening(x,y,false,ox,oy)
+    elseif feet and d<=3 then draw_tracks(d,side,feet,dx,dy) end
     local r=rect_for_depth(d+.5)
     local shift=38*side/view_z(d)+ox
     r={r[1]+shift,r[2]+oy,r[3]+shift,r[4]+oy}
@@ -1058,6 +1065,26 @@ end
 
 function draw_torch(x,y,s)
  draw_sprite(sp_torch+torch_frame*2,x-s/2,y-s/2,s,s,false)
+end
+
+function draw_tracks(d,side,feet,dx,dy)
+ -- Stagger the boots along the old heading. Project toes and heels separately.
+ local f,r=view_offset(feet[1],feet[2])
+ for foot=-1,1,2 do
+  for part=-1,1,2 do
+   local along=foot*.14+part*.093-.13
+   local z=view_z(d+f*along-r*foot*.09)
+   local x=view_cx+38*(side+r*along+f*foot*.09)/z+dx
+   local y=view_cy+22/z+dy
+   local w=1/z
+   local h=.3*w*w
+   if part>0 then
+    ovalfill(x-2*w,y-2*h,x+2*w,y+2*h,d<3 and 13 or 5)
+   else
+    rectfill(x-w,y-h,x+w,y+h,d==1 and 13 or 5)
+   end
+  end
+ end
 end
 
 function draw_opening(x,y,ceiling,ox,oy)
