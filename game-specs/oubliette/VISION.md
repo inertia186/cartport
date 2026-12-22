@@ -133,6 +133,10 @@ Footprints tell you where you've walked. Give a few rooms on each floor
 something you can recognize from another entrance. Keep each landmark in
 place for the whole visit so players can learn their way around without a map.
 
+The dungeon should reward recognition without guaranteeing orientation. A
+player should be able to recognize where they are while still having to
+remember how they got there.
+
 Try giving familiar sprites a second job.
 
 | Landmark | Art to reuse |
