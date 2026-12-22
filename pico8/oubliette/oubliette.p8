@@ -154,7 +154,6 @@ end
 
 function new_run()
  reset_player()
- state="play"
  new_floor()
  say("you land below an open shaft.")
 end
@@ -186,10 +185,9 @@ function new_floor(response)
  -- The shaft is in the NW corner of the first room, at least 3x3.
  px,py,dir=1,1,2
  arrival,action_lock={x=px,y=py},nil
- local landing=next_drop==1 and "floor "..floor_n..": "..themes[theme]
-  or (next_drop<0 and "a short fall" or "a long fall").." / f"..floor_n
- next_drop=1
- say(landing,response)
+ say(next_drop==1 and "floor "..floor_n..": "..themes[theme]
+  or (next_drop<0 and "a short fall" or "a long fall").." / f"..floor_n,response)
+ state,next_drop="play",1
 end
 
 function id(x,y)
@@ -453,8 +451,8 @@ function throw_potion()
  pots-=1
  local roll=rnd(16)
  if roll>=14 then
-  -- Only the next successful descent reveals the latest shift.
-  next_drop=roll>=15 and floor_n>1 and -1 or 3
+  -- Stack in either direction. Clamp only at the grate so shifts can cancel.
+  next_drop+=roll>=15 and floor_n>1 and -2 or 2
   tick("glass breaks. nothing happens")
  elseif roll>=10 then
   local gain=min(11,maxhp-hp)
@@ -688,9 +686,8 @@ function open_lock()
  if action_lock.grate then
   tick("grate swings open")
   if state!="dead" then
-   floor_n+=next_drop
+   floor_n=max(1,floor_n+next_drop)
    hp=min(maxhp,hp+4)
-   state="play"
    new_floor(reply)
   end
  else

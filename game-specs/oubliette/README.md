@@ -50,11 +50,18 @@ to eat. You can't count on a potion to heal you.
 Fire and frost reach every living enemy in the room, including those
 behind you. In a passage they reach only the four adjacent squares.
 
-A hidden change sends the next grate [three floors down](visual-proof/potions/potion-long.png)
-or [one floor up](visual-proof/potions/potion-short.png) with equal odds.
-On floor 1 it always sends you down three. The destination is freshly
-generated. A second hidden change replaces the first. Other throws and
-failed locks leave it alone. A new run clears it.
+Each hidden effect shifts the next grate's destination two floors deeper
+or two floors shallower with equal odds. A single shift takes you
+[three floors down](visual-proof/potions/potion-long.png) or
+[one floor up](visual-proof/potions/potion-short.png). On F1 each shift
+goes deeper.
+
+Shifts stack until you land. From F8, two deeper shifts take you to F13,
+two shallower shifts take you to F5, and one of each gives you an ordinary
+fall to F9. Other potions and failed lock attempts leave the total alone.
+The game applies the F1 limit only when you drop through the grate. There
+is no limit on how far down you can fall. Landing generates a fresh floor
+and clears the effect. Starting a new run also clears it.
 
 Regenerate the captures from the Cartport root with
 

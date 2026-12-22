@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 8,141 of 8,192 tokens, leaving 51 free.
+the full cartridge uses 8,139 of 8,192 tokens, leaving 53 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 51 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 53 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 51
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 53
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -169,6 +169,10 @@ monsters, loot, prisoner offers and next random draw matched the old cart.
 On 2026-12-22, showing the [chest item](README.md#gold-rewards) alongside
 gold and lock wear spent five of the 56 tokens available at `c4326cd`.
 Two full-cart measurements confirmed 51 free.
+
+On 2026-12-22, [stacking hidden potion effects](README.md#unlabeled-potions)
+and sharing the landing code freed two tokens compared with `7fdc76e`.
+Two full-cart measurements confirmed 53 free.
 
 ## Recording a climb
 

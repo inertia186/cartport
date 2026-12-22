@@ -78,6 +78,10 @@ first clue only when the player drops through it.
 You land on floor 11. Or perhaps you land almost immediately and look
 up at the floor number. Somehow you're on floor 7.
 
+Throw a second bottle and again nothing happens. Now the two effects
+can add up or cancel out. You might land on floor 13, or reach floor 9
+exactly as expected and never suspect either bottle did anything.
+
 Leave the connection for the player to discover. No status icon while
 the effect is pending and no explanation when they land.
 

@@ -505,37 +505,47 @@ toss(6)
 assert(msg=="2 frozen for 2 turns" and not reply and mons[1].ice==1 and mons[2].hp==9,"freeze area")
 tap(0) assert(hp==30 and mons[1].ice==0 and mons[2].hp==9,"early thaw or merge")
 tap(1) assert(hp<30 and mons[1].mass==2,"late thaw")
--- A shift survives other effects and a failed lock. Both directions look alike.
+-- Two shifts survive a healing throw and a failed lock.
 mons={} floor_n=8
 toss(14)
 local glass=msg
 assert(glass=="glass breaks. nothing happens" and floor_n==8,"revealed shift")
 toss(10)
+toss(14.99)
+assert(msg==glass and floor_n==8,"revealed stack")
 keys=2 set_cell(px,py,tiles.grate)
 tap(4) tap(3) tap(4)
 assert(state=="actions" and floor_n==8,"failed lock moved player")
 rnd=original tap(2) tap(4)
-assert(floor_n==11 and msg=="a long fall / f11" and keys==1,"missing long fall")
+assert(floor_n==13 and msg=="a long fall / f13" and keys==1,"missing stacked long fall")
 mons={} inspect_grate() state="play" use_lock_key()
-assert(floor_n==12 and msg=="floor 12: pit","shift applied twice")
--- Force the next roll only, then allow ordinary floor generation.
-local function fall(f,value,expected)
- floor_n=f mons={} pots=1
- rnd=function(n) rnd=original assert(n==16) return value end
- throw_potion()
- assert(msg==glass and floor_n==f,"direction leaked")
+assert(floor_n==14 and msg=="floor 14: moss","shift applied twice")
+-- Force the hidden rolls, then break the grate and generate the landing normally.
+local function fall(f,rolls,expected)
+ floor_n=f mons={} pots=#rolls
+ for value in all(rolls) do
+  rnd=function(n) rnd=original assert(n==16) return value end
+  throw_potion()
+  assert(msg==glass and floor_n==f,"direction leaked")
+ end
  inspect_grate() state="play"
  rnd=function() rnd=original return 0 end
  notches=0 break_lock()
  assert(floor_n==expected and next_drop==1 and open_cell(px,py),"forced descent")
 end
-fall(8,15,7) assert(msg=="a short fall / f7","missing short fall")
-fall(1,15,4)
+fall(8,{14},11)
+fall(8,{15},7) assert(msg=="a short fall / f7","missing short fall")
+fall(8,{14,14,14},15)
+fall(8,{15,15},5) assert(msg=="a short fall / f5","missing stacked short fall")
+fall(8,{14,15},9) assert(msg=="floor 9: crypt","cancellation leaked")
+fall(2,{15,15},1)
+fall(2,{15,15,14,14},3) assert(msg=="floor 3: brick","clamped before landing")
+fall(1,{15},4)
 next_drop=3 hp=1 keys=1 mons={foe(px+1,py,1,5)}
 inspect_grate() state="play" use_lock_key()
 assert(state=="dead" and floor_n==4,"fatal unlock escaped")
 new_run() assert(floor_n==1 and next_drop==1,"restart retained shift")
-printh("OUBLIETTE PASS: potion inputs, room and passage, rewards, frost, healing, hidden falls and reset")
+printh("OUBLIETTE PASS: potion inputs, room and passage, rewards, frost, healing, stacked falls, cancellation and reset")
 _init=nil _draw=nil _update60=nil
 '''
 gold_checks = r'''
