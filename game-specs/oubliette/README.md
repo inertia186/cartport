@@ -28,6 +28,35 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - An adjacent enemy outside the cell you face deals +1 damage after defense, including side and rear attacks. The message says "flanks" when this bonus applies. Turning toward an enemy protects you from that enemy's bonus on the ensuing enemy turn.
 - Each enemy hit can break one shield point after defense protects against that hit: rat 5%, bat 10%, skeleton 20%, goblin 30%, wraith 40%. Each attack-strength point above the species base adds 5 percentage points; elites add 10, capped at 75%. Slimes always have 0% chance, including merged and elite slimes. Breakage applies to the displayed defense total, including level-up bonuses, and the hit message adds `shield -1`. Each attacker rolls separately; defense cannot fall below zero.
 
+## Blade notches and keys
+
+Each blade notch adds one point of melee damage. At **player level 7**,
+the first notch also unlocks that level's attack point. At **level 10**,
+the second notch does the same. These bonuses follow the blade you hold
+now. You can gain them back even if you leveled up with an empty blade.
+
+At level 14, for example, a melee hit against a regular goblin deals
+14–17 damage with no notches, 16–19 with one and 18–21 with two.
+That goblin has 18 HP on floor 8. Keeping both notches guarantees a kill
+before it can hit back.
+
+Watch for `-2 atk` when you [throw a shard](visual-proof/hints/blade-throw.png)
+or [try to break a lock](visual-proof/hints/blade-lock.png). That's the
+melee damage you'll lose if you spend or break a notch. A key opens the
+lock without risking the blade. You can always try to break a lock with
+no notches left.
+
+## Gold rewards
+
+On the first two floors, look for loose coins (5–16 gold) and locked
+chests (14–35 gold plus an item). Opening a chest could pay for a
+prisoner's offer, but spending your last key means risking the grate.
+
+Deeper down, goblins carry 2–5 gold. Half of skeletons carry 1–2 gold.
+Rats, slimes, bats and wraiths carry none. Every kill still earns XP
+and has a separate 14% chance to drop a potion. When you find coins on
+an enemy, the kill message shows how much you collected.
+
 ## Enemy pursuit
 
 **A visible enemy can stay out of reach.** Movement, turning and Listen
@@ -94,7 +123,7 @@ a turn even when you can't eat.
 
 ```sh
 python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/hints \
-  --scenes controls hint-melee hint-throw hint-grate hint-potion hint-eat
+  --scenes controls hint-melee hint-throw hint-grate hint-potion hint-eat blade-lock blade-throw
 ```
 
 ## Turn feedback
@@ -108,13 +137,14 @@ the shield badge. Both lines expire together.
 
 See the native captures for [Eat in combat](visual-proof/turn-feedback/eat-flanked.png),
 [a kill and level-up](visual-proof/turn-feedback/level-flanked.png),
+[a goblin's gold and level-up](visual-proof/turn-feedback/gold-flanked.png),
 [a shield purchase](visual-proof/turn-feedback/shield-purchase.png) and
 [a failed lock attempt](visual-proof/turn-feedback/lock-shield-loss.png).
 Regenerate them from the Cartport root with
 
 ```sh
 python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/turn-feedback \
-  --scenes eat-flanked level-flanked shield-purchase lock-shield-loss
+  --scenes eat-flanked level-flanked gold-flanked shield-purchase lock-shield-loss
 ```
 
 ## Glow-up build
@@ -252,7 +282,7 @@ Current shape:
 - Monster roster with floor-scaled selection, elite variants, line-of-sight wakeups, hunting, wandering, attacks, drops, and XP rewards.
 - Slimes touching along an edge spend both of their turns combining. The survivor adds their remaining/max health and attack strength, keeps any elite status, and grows visibly with an `x2`, `x3`, etc. label. Wounds carry over. Each participant can combine only once per enemy turn and cannot also move or attack that turn; larger clusters take multiple turns to merge.
 - Inventory and progression for HP, XP, level, gold, potions, keys, rations, attack, and defense.
-- The blade inventory slot counts collected notches, starting at zero. Each adds +1 melee damage while held. A throw consumes exactly one notch and deals exactly 1 damage, without base attack, level, randomness, or elite modifiers. Bump attacks remain melee and do not consume notches. Throws spend one turn and use normal enemy death/reward handling; no target means no notch is spent.
+- The blade inventory slot counts collected notches, starting at zero. [Melee damage](#blade-notches-and-keys) depends on the current count and player level. A throw consumes exactly one notch and deals exactly 1 damage, without base attack, level, randomness, or elite modifiers. Bump attacks remain melee and do not consume notches. Throws spend one turn and use normal enemy death/reward handling. No target means no notch is spent.
 - Locked chests with a choice to spend a key, risk repeated lock-breaking attempts, or leave. Opening one produces gold plus a useful stat/supply bump.
 - Persistent title header and a compact bottom HUD with framed status bars and a six-icon inventory; development telemetry and the minimap are intentionally omitted.
 - Two message lines share space with idle arrow/`Z`/`X` hints.
@@ -278,7 +308,7 @@ Implementation stance:
 - Native scanline palette switching (`0x5f5f`, `0x5f70..0x5f7f`) gives rows 8–91 the dungeon palette while the title strip and bottom HUD retain the UI palette. Stone gains a warm highlight and brown shadow tone. World blues and skin tones also have their own mappings. Both display palettes are applied after sprite blits and masonry blending reset them. The title illustration and the action and death panels fit inside the dungeon palette band.
 - A dirty-view flag limits the heavier masked redraw to state changes, short visual effects, message changes, and low-frequency torch/creature ticks.
 - Turn resolution is intentionally explicit: player input -> action result -> monster phase -> death check. Every spent turn includes the monster phase, including rotations. Only one player action is accepted per update, so simultaneous inputs cannot act again after a fatal turn.
-- Slimes combine opportunistically with an adjacent partner that has not acted yet, staying on the survivor's tile. Absorption grants no kill rewards. Defeating the survivor scales XP and gold by the number of combined slimes, with the usual single potion-drop chance. Projected size grows with the square root of that count, capped at twice normal size; health and attack continue adding beyond the visual cap.
+- Slimes combine opportunistically with an adjacent partner that has not acted yet, staying on the survivor's tile. Absorption grants no kill rewards. Defeating the survivor scales XP by the number of combined slimes, with no gold and the usual single potion-drop chance. Projected size grows with the square root of that count, capped at twice normal size; health and attack continue adding beyond the visual cap.
 - The action menu is a list of names, hints, and action functions assembled on opening. Chests and grates share the same lock choices and resolution, with hints distinguishing free choices from enemy turns. The compact overlay leaves HP and messages visible below it. Confirm/cancel keys must be released after menu transitions before they can act again.
 - Browser and cartridge exports are generated from the `.p8` cart after validation.
 

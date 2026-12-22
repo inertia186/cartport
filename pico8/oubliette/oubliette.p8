@@ -419,6 +419,15 @@ function inspect_grate()
  open_actions({grate=true})
 end
 
+-- One level-up point depends on each of the first two blade notches.
+function blade_need()
+ return lvl>=10 and 2 or lvl>=7 and 1 or 0
+end
+
+function blade_warning()
+ return notches<=blade_need() and " -2 atk" or ""
+end
+
 function throw_blade(target)
  notches-=1
  hit_monster(target,1)
@@ -441,7 +450,7 @@ function z_action()
    if not open_cell(tx,ty) then break end
    local target=monster_at(tx,ty)
    if target then
-    return throw_blade,target,"z throw -1 notch",d==1 and "up melee / 1 turn each"
+    return throw_blade,target,"z throw -1 notch"..blade_warning(),d==1 and "up melee / 1 turn each"
    end
   end
  end
@@ -613,7 +622,7 @@ function lock_break_chance()
 end
 
 function lock_break_hint()
- return lock_break_chance().."% open / "..(notches>0 and "25% loss" or "no notches")
+ return lock_break_chance().."% open / "..(notches>0 and "25% loss"..blade_warning() or "no notches")
 end
 
 function break_lock()
@@ -660,15 +669,22 @@ function hit_monster(m,thrown_damage)
  hit_t=10
  local species=mon_db[m.t]
  local result
- local dmg=thrown_damage or max(1,atk+notches+flr(rnd(4))-1-(m.elite and 1 or 0))
+ local power=atk+notches-max(0,blade_need()-notches)
+ local dmg=thrown_damage or max(1,power+flr(rnd(4))-1-(m.elite and 1 or 0))
  m.hp-=dmg
  shake=3
  sfx(0)
  if m.hp<=0 then
   local mass=m.mass or 1
   xp+=(species.xp+floor_n)*mass
-  gold+=(flr(rnd(4))+m.t)*mass
   result=species.n.." undone"
+  -- Keep one roll per kill so potion drops and later turns stay in sync.
+  local roll=flr(rnd(4))
+  local coins=m.t==5 and 2+roll or m.t==4 and max(0,roll-1) or 0
+  if coins>0 then
+   gold+=coins
+   result..=" +"..coins.."g"
+  end
   if rnd()<.14 then add(items,{x=m.x,y=m.y,t=1}) end
   local before=lvl
   level_check()

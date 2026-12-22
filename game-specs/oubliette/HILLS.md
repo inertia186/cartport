@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 7,743 of 8,192 tokens, leaving 449 free.
+the full cartridge uses 7,822 of 8,192 tokens, leaving 370 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 449 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 370 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 449
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 370
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -133,6 +133,16 @@ tokens available at `00ef4a9`. Two full-cart measurements confirmed 449
 free. All 10,577 events matched across 24 Monkey Lives replays. A separate
 pass marked every tile in the 256 warm views, with the idle hints visible,
 10 HP and two blade notches. The highest CPU reading was 0.4542.
+
+On 2026-12-21, [gold rewards](README.md#gold-rewards) and their turn
+feedback spent 33 of the 449 tokens available at `177462b`. Two full-cart
+measurements confirmed 416 free.
+
+On 2026-12-21, [blade scaling and warnings](README.md#blade-notches-and-keys)
+spent 46 of those 416 tokens. Two full-cart measurements confirmed 370
+free. Native checks cover all four damage rolls against regular and elite
+enemies at levels 1–14 with zero through three notches, then exercise a
+key, a broken notch, a throw and two replacement notches.
 
 ## Recording a climb
 
@@ -279,6 +289,44 @@ the 200 starting seeds, early healing went farther 63 times, tied 91 times
 and fell short 46 times. Both Survival policies had a median of floor 4.
 The advantage at floor 6 reversed at floor 7. Neither strategy reached
 floor 15 or 25, so these runs leave late-game scaling open.
+
+**Gold playtest, 2026-12-21.** A player reached F8 with 758 gold and
+19 potions. The prisoner offered one more potion for 18 gold. To isolate
+income from combat, keep prices, prisoner placement and treasure unchanged.
+We ran both corrected Survival policies on `177462b` and the cart with
+only the gold changes (SHA-256 prefix `b30b81592194`) using
+`python3 -B scripts/monkey-lives.py --mode survival --seeds 32 --limit 2048`.
+All 64 pairs took identical inputs. Across 39,415 events, only gold and
+the coin text in kill messages changed.
+
+| First arrival | Runs | Median gold before | Median gold after |
+| --- | ---: | ---: | ---: |
+| F3 | 57 | 54 | 14 |
+| F6 | 24 | 223.5 | 63 |
+| F8 | 7 | 383 | 106 |
+
+Kills supplied 2,035 of the 2,531 gold carried into F8 before the change
+and 205 of 701 afterward. Neither policy shops. All seven F8 arrivals
+could still afford any single offer, so check how much a human player
+actually spends on the way down.
+
+In a temporary probe, record the price and wallet the first time the
+player faces each prisoner's door from one tile away. On F1–2, saving
+the last key for the grate left 3 of 23 offers affordable, down from 11.
+Repeating the same seeds on the new cart, always using a key on a chest
+or trying to break the lock without one, made 15 of 30 offers affordable.
+Opening chests changes later encounters, so the two strategies see
+different doors.
+
+**Blade playtest, 2026-12-21.** Repeat the gold playtest with the
+level 7 and 10 melee bonuses tied to held notches. All 64 new runs
+replayed successfully. Compared with the gold-only cart, 55 runs matched
+every recorded input and event. The other nine first differed on a
+melee hit at level 7 or 8 with no notches left. On seed 28 with healing
+between fights, a bat survived the first swing and hit back for 4 HP.
+Two runs ended a floor or two earlier and 62 reached the same floor.
+Only 11 runs reached player level 10. The Survival policies never throw
+shards, so these runs say little about when players will spend one.
 
 **Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
 before setting a balance target. Keep difficulty unchanged for now. Future

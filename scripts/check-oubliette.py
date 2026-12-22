@@ -325,6 +325,55 @@ new_run()
  local old_xp=xp
  use_z()
  assert(near.hp==0 and notches==1 and xp>old_xp,"thrown kill loses reward")
+ -- Level normally and check every melee roll with a bare, partial and full blade.
+ reset_player() state="play" mons={near} near.hp=100
+ local roll,draws=0,0
+ rnd=function(n) assert(n==4,"unexpected draw") draws+=1 return roll end
+ local function swing(expected)
+  local count,before=notches,turns
+  near.hp=100 draws=0
+  if count==0 then use_z() else walk(1) end
+  assert(near.hp==100-expected,"melee at level "..lvl.." with "..count.." notches")
+  assert(draws==1 and notches==count and turns==before+1,"melee side effects")
+ end
+ for level=1,14 do
+  if level>1 then xp=lvl*10 level_check() end
+  assert(lvl==level,"level progression")
+  for count=0,3 do
+   notches=count
+   local penalty=0
+   if level>=7 and count==0 then penalty+=1 end
+   if level>=10 and count<2 then penalty+=1 end
+   for r=0,3 do
+    roll=r
+    local damage=level+2+count+r-penalty
+    near.elite=false swing(damage)
+    near.elite=true swing(damage-1)
+   end
+  end
+ end
+ -- At level 14 a key protects both notches. Wear and throws take two
+ -- points each, and replacing the notches immediately restores them.
+ local chest={x=9,y=9,t=7}
+ local melee_rnd=rnd
+ near.elite=false roll=0 notches=2 keys=1
+ items={chest} open_actions(chest) state="play"
+ rnd=function() return 0 end -- potion only, so the chest cannot replace a lost notch
+ use_lock_key()
+ assert(keys==0 and notches==2,"key damaged blade")
+ rnd=melee_rnd swing(18)
+ items={chest} open_actions(chest) state="play"
+ rnd=function() return 0 end
+ break_lock()
+ assert(notches==1 and #items==0,"failed to force lock wear")
+ rnd=melee_rnd swing(16)
+ local before_throw=near.hp
+ draws=0 use_z()
+ assert(notches==0 and near.hp==before_throw-1 and draws==0,"throw changed damage or rolled melee")
+ swing(14)
+ items={blade} take_item(blade) swing(16)
+ items={blade} take_item(blade) swing(18)
+ printh("OUBLIETTE PASS: melee scaling, keys, lock wear, shard throws and blade restoration")
  monsters_act=act
  printh("OUBLIETTE PASS: blade pickup/throws/range/walls/first target/turns/melee/rewards")
 _init=nil _draw=nil _update60=nil
@@ -415,6 +464,39 @@ _init() new_run() fill_map() px=9 py=9 dir=1
 _init=nil
 _draw=nil
 _update60=nil
+'''
+gold_checks = r'''
+_init() fill_map() state="play" px=9 py=9 dir=1
+set_cell(9,9,tiles.floor) set_cell(9,8,tiles.floor)
+-- Exercise each reward roll through melee and shard kills. Every kill
+-- still consumes a coin roll before its independent potion roll.
+for t=1,6 do
+ for roll=0,3 do
+  for shard=0,1 do
+   reset_player() lvl=10 gold=12 notches=shard
+   items={} mons={{x=9,y=8,t=t,hp=1,elite=shard==1}}
+   local draws=0
+   rnd=function(n)
+    draws+=1
+    if n then
+     assert(n==4 and draws<=2-shard,"unexpected damage or gold roll")
+     return roll
+    end
+    assert(draws==3-shard,"potion roll moved")
+    return shard==1 and .14 or .139
+   end
+   use_z()
+   local coins=0
+   if t==4 then coins=({0,0,1,2})[roll+1] end
+   if t==5 then coins=({2,3,4,5})[roll+1] end
+   assert(gold==12+coins and xp==mon_db[t].xp+1,"wrong bounty for "..mon_db[t].n)
+   assert(msg==mon_db[t].n.." undone"..(coins>0 and " +"..coins.."g" or ""),"wrong gold message")
+   assert(draws==3-shard and #items==1-shard and turns==1 and notches==0,"kill side effects")
+  end
+ end
+end
+printh("OUBLIETTE PASS: species gold, melee and shard kills, XP, potion rolls and feedback")
+_init=nil _draw=nil _update60=nil
 '''
 pursuit_checks = r'''
 _init() fill_map() state="play"
@@ -969,9 +1051,9 @@ assert(a.mass==2 and c.hp==7 and hp==26,"slime chain merges in one turn")
 listen_turn()
 assert(a.mass==3 and a.hp==21 and a.atk==6 and c.hp==0 and hp==26,"next-turn merge fails or attacks")
 lvl=10 xp=0 gold=0
-srand(21) local expected_gold=(flr(rnd(4))+2)*3 srand(21)
+srand(21)
 hit_monster(a,a.hp)
-assert(xp==12 and gold==expected_gold and #items<=1,"merged kill loses rewards or multiplies drops")
+assert(xp==12 and gold==0 and #items<=1,"merged slime should scale only XP")
 assert(not monster_at(9,8) and not monster_at(10,8) and not monster_at(8,8),"merged kill leaves an enemy")
 -- Already-combined slimes add their masses rather than just one more unit.
 a=slime(9,8,9,14,4) a.mass=2
@@ -1267,6 +1349,14 @@ items[1].y=9 hints("z inspect chest",free)
 local rat={x=9,y=8,hp=4}
 mons={rat} hints("up or z attack")
 notches=2 hints("z throw -1 notch","up melee / 1 turn each")
+lvl=7 hints("z throw -1 notch","up melee / 1 turn each")
+notches=1 hints("z throw -1 notch -2 atk","up melee / 1 turn each")
+assert(lock_break_hint()=="15% open / 25% loss -2 atk","first notch warning")
+lvl=10 notches=2 hints("z throw -1 notch -2 atk","up melee / 1 turn each")
+assert(lock_break_hint()=="20% open / 25% loss -2 atk","second notch warning")
+notches=3 hints("z throw -1 notch","up melee / 1 turn each")
+assert(lock_break_hint()=="25% open / 25% loss","spare notch warning")
+lvl=1 notches=2
 set_cell(9,9,tiles.grate) hints("z inspect grate",free)
 set_cell(9,9,tiles.floor) items={}
 rat.y=5 hints("z throw -1 notch")
@@ -1326,6 +1416,11 @@ add(mons,{x=9,y=8,t=2,hp=1,mhp=7,atk=2,wake=0})
 tap(2)
 lines("slime undone / level 2","bat flanks -2")
 assert(turns==1 and lvl==2 and hp==29 and xp==0,"level-up and damage order")
+scene() xp=2
+add(mons,{x=9,y=8,t=5,hp=1,mhp=10,atk=4,wake=0})
+tap(2)
+lines("gob undone +3g / level 2","bat flanks -2")
+assert(gold==3 and lvl==2,"goblin gold lost on level-up")
 -- The same item should be reported with and without an incoming attack.
 local labels=split("potion,iron key,6 gold,blade notches +1,shield +1,ration")
 for kind=1,6 do
@@ -1428,7 +1523,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

@@ -49,10 +49,18 @@ add(mons,{x=5,y=9,t=2,hp=1,mhp=7,atk=2,wake=0})
 walk(1)
 rnd=original_rnd
 '''
+scenes["gold-flanked"] = bat_flank + '''
+floor_n=5 lvl=5 maxhp=46 xp=38 gold=15
+add(mons,{x=5,y=9,t=5,hp=1,mhp=15,atk=5,wake=0})
+walk(1)
+rnd=original_rnd
+'''
 scenes["shield-feedback"] = 'shield_t=45 shield_loss=2 msg="slime flanks -4"'
 scenes["controls"] = 'msg_t=0'
 scenes["hint-melee"] = scenes["rat"] + ' msg_t=0'
 scenes["hint-throw"] = scenes["hint-melee"] + ' notches=2'
+blade = 'floor_n=8 theme=4 lvl=14 atk=17 hp=91 maxhp=91 notches=2 keys=1 msg_t=0 '
+scenes["blade-throw"] = blade + 'mons={{x=5,y=9,t=5,hp=18,mhp=18,elite=false}}'
 scenes["hint-grate"] = 'set_cell(5,9,tiles.grate) msg_t=0'
 scenes["hint-potion"] = 'hp=16 msg_t=0'
 scenes["hint-eat"] = bat_flank + 'rnd=original_rnd msg_t=0 open_actions() action_index=2'
@@ -83,6 +91,7 @@ rnd=original_rnd
 scenes["chest-menu-attacked"] = 'mons={{x=5,y=9,t=1,hp=8,mhp=8,atk=4,wake=0}}' + attacked
 scenes["lock-shield-loss"] = 'def=1 mons={{x=5,y=9,t=6,hp=14,mhp=14,atk=8,wake=0}}' + attacked
 scenes["lock-notches"] = 'notches=2 items={{x=5,y=9,t=7}} open_actions(items[1]) action_index=2'
+scenes["blade-lock"] = blade + 'items={{x=5,y=9,t=7}} open_actions(items[1]) action_index=2'
 scenes["lock-notch-lost"] = scenes["lock-notches"] + '''
 local original_rnd=rnd
 rnd=function() return .2 end
