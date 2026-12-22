@@ -95,6 +95,8 @@ def summarize(record):
     result["notches_broken"] = int(last["broken"])
     result["notches_thrown"] = sum(int(a["notches"]) > int(b["notches"]) and a["state"] == "play"
                                    for a, b in zip(rows, rows[1:]))
+    # A potion can skip floors or take the player back up.
+    result["visited_floors"] = sorted({int(row["floor"]) for row in rows})
     return dict(result, seed=record["seed"], policy=record["policy"],
                 inputs=len(record["inputs"]), killer=last["killer"],
                 outcome="death" if last["state"] == "dead" else "limit")
@@ -102,8 +104,8 @@ def summarize(record):
 
 def report(policy, results):
     n = len(results)
-    deepest = max(r["floor"] for r in results)
-    reached = {f: sum(r["floor"] >= f for r in results)
+    deepest = max(r["visited_floors"][-1] for r in results)
+    reached = {f: sum(f in r["visited_floors"] for r in results)
                for f in range(1, max(25, deepest)+1)}
     deaths = Counter(r["killer"] for r in results if r["outcome"] == "death")
     print(f"{policy}  {n} verified runs, {sum(r['inputs'] for r in results)} inputs, "

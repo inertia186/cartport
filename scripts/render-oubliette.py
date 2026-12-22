@@ -62,7 +62,28 @@ scenes["hint-throw"] = scenes["hint-melee"] + ' notches=2'
 blade = 'floor_n=8 theme=4 lvl=14 atk=17 hp=91 maxhp=91 notches=2 keys=1 msg_t=0 '
 scenes["blade-throw"] = blade + 'mons={{x=5,y=9,t=5,hp=18,mhp=18,elite=false}}'
 scenes["hint-grate"] = 'set_cell(5,9,tiles.grate) msg_t=0'
-scenes["hint-potion"] = 'hp=16 msg_t=0'
+scenes["hint-potion"] = 'hp=16 msg_t=0 open_actions() action_index=3'
+for name, roll in (("fire", 0), ("frost", 6), ("healing", 10), ("glass", 14)):
+    scenes[f"potion-{name}"] = f'''
+rooms={{{{x=4,y=8,w=3,h=4}}}}
+for y=8,11 do for x=4,6 do set_cell(x,y,tiles.floor) end end
+hp=12
+mons={{{{x=5,y=9,t=4,hp=9,mhp=9,atk=3,wake=0}},
+       {{x=5,y=11,t=1,hp=5,mhp=5,atk=1,wake=0}}}}
+local original_rnd=rnd
+rnd=function(n) if n==16 then return {roll} end return original_rnd(n) end
+throw_potion()
+rnd=original_rnd
+'''
+for name, roll in (("long", 14), ("short", 15)):
+    scenes[f"potion-{name}"] = f'''
+floor_n=8 keys=1
+local original_rnd=rnd
+rnd=function() return {roll} end
+throw_potion()
+rnd=original_rnd
+inspect_grate() state="play" use_lock_key()
+'''
 scenes["hint-eat"] = bat_flank + 'rnd=original_rnd msg_t=0 open_actions() action_index=2'
 scenes["adjacent-wall"] = "set_cell(5,9,tiles.wall)"
 scenes["wall-one-step-away"] = "set_cell(5,8,tiles.wall)"

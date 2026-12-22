@@ -9,38 +9,34 @@ from pico8_check_cart import check_cart
 root = Path(__file__).resolve().parents[1]
 cart = (root / "pico8/oubliette/oubliette.p8").read_text()
 checks = r'''
-original_init=_init
-function _init()
- original_init()
+_init()
+do
  -- Rows 48..79 hold two wall buffers interleaved with poses and the door.
  memcpy(0xa000,0,0x2000)
  for seed=1,2 do
   srand(seed)
   new_run()
-  local x,y=front(1)
-  assert(open_cell(x,y),"spawn faces wall")
+  assert(open_cell(front(1)),"spawn faces wall")
   for t=1,4 do
    theme=t
-   for facing=t,t do
-    dir=facing
-    srand(99)
-    local expected=rnd()
-    srand(99)
-    view_dirty=true
-    _draw()
-    assert(rnd()==expected,"renderer changed gameplay rng")
-    assert(pget(0,vy0-1)==5,"viewport frame overwritten")
-    local lit,dim=false,false
-    for v=0,31 do
-     for u=0,31 do
-      local c=sget((t-1)*32+u,96+v)
-      if v>=16 then assert(sget(u,48+v)==c,"stale wall after theme change") end
-      if sget(u,48+v)!=c then lit=true end
-      if sget(64+u,48+v)!=c then dim=true end
-     end
+   dir=t
+   srand(99)
+   local expected=rnd()
+   srand(99)
+   view_dirty=true
+   _draw()
+   assert(rnd()==expected,"renderer changed gameplay rng")
+   assert(pget(0,vy0-1)==5,"viewport frame overwritten")
+   local lit,dim=false,false
+   for v=0,31 do
+    for u=0,31 do
+     local c=sget((t-1)*32+u,96+v)
+     if v>=16 then assert(sget(u,48+v)==c,"stale wall after theme change") end
+     if sget(u,48+v)!=c then lit=true end
+     if sget(64+u,48+v)!=c then dim=true end
     end
-    assert(lit and dim,"missing torch or distance shading")
    end
+   assert(lit and dim,"missing torch or distance shading")
   end
  end
  fill_map()
@@ -81,7 +77,6 @@ function _init()
  end
  printh("OUBLIETTE PASS: rendering, RNG, CPU, viewport, theme changes and atlas integrity")
 end
-_init()
 _init=nil _draw=nil _update60=nil
 '''
 palette_checks = r'''
@@ -187,9 +182,8 @@ draw_view()
 _init=nil _draw=nil _update60=nil
 '''
 geometry_checks = r'''
-original_init=_init
-function _init()
- original_init()
+_init()
+do
  new_run()
  -- Check first-hit geometry against movement in all orientations.
  for facing=1,4 do
@@ -465,6 +459,86 @@ _init=nil
 _draw=nil
 _update60=nil
 '''
+potion_checks = r'''
+_init() srand(7) new_run() fill_map()
+px=9 py=9 dir=1 hp=10 pots=8
+rooms={{x=8,y=8,w=3,h=3},{x=13,y=8,w=3,h=3}}
+for y=8,10 do for x=8,15 do set_cell(x,y,tiles.floor) end end
+local key,roll,draws=-1,0,0
+btn=function(n) return key==n end
+btnp=btn
+local function tap(n)
+ key=n _update60() key=-1 _update60()
+end
+local original=rnd
+rnd=function(n)
+ if n==16 then draws+=1 return roll end
+ if n then return 1 end
+ return .99
+end
+local function toss(value)
+ local count,before,used=pots,turns,draws
+ roll=value
+ tap(5) tap(2)
+ assert(action_list[action_index].n=="potion" and pots==count and draws==used,"throw preview")
+ key=4 _update60() _update60() key=-1 _update60()
+ assert(turns==before+1 and pots==count-1 and draws==used+1,"throw cost or roll")
+end
+local function foe(x,y,t,h)
+ return {x=x,y=y,t=t,hp=h,mhp=h,atk=2,wake=0}
+end
+mons={} items={}
+tap(4) tap(5) tap(2) tap(5)
+assert(hp==10 and turns==0 and pots==8 and draws==0,"Z or cancel used a potion")
+toss(10) assert(hp==21 and msg=="your wounds close +11 hp","healing")
+food=0 toss(13.99) assert(hp==26,"heal cap or no-food throw")
+-- One blast hits behind and diagonally. Only the survivor can retaliate.
+local gob,rat,tank=foe(9,10,5,6),foe(8,8,1,4),foe(9,8,4,9)
+local hall,other,dead=foe(11,9,1,10),foe(13,9,1,10),foe(8,9,5,0)
+mons={gob,rat,tank,hall,other,dead}
+toss(5.99)
+assert(gob.hp==0 and rat.hp<1 and tank.hp==3 and dead.hp==0,"blast targets")
+assert(hall.hp==10 and other.hp==10 and gold==3 and lvl==2 and xp==1,"blast range or rewards")
+assert(msg=="fire hits 3 +3g / level 2" and reply=="skel hits -1" and hp==30,"blast turn order")
+-- In a passage, only adjacent monsters freeze. They cannot be absorbed.
+px=11 mons={foe(10,9,2,9),foe(9,9,2,9),foe(12,9,1,5)}
+toss(6)
+assert(msg=="2 frozen for 2 turns" and not reply and mons[1].ice==1 and mons[2].hp==9,"freeze area")
+tap(0) assert(hp==30 and mons[1].ice==0 and mons[2].hp==9,"early thaw or merge")
+tap(1) assert(hp<30 and mons[1].mass==2,"late thaw")
+-- A shift survives other effects and a failed lock. Both directions look alike.
+mons={} floor_n=8
+toss(14)
+local glass=msg
+assert(glass=="glass breaks. nothing happens" and floor_n==8,"revealed shift")
+toss(10)
+keys=2 set_cell(px,py,tiles.grate)
+tap(4) tap(3) tap(4)
+assert(state=="actions" and floor_n==8,"failed lock moved player")
+rnd=original tap(2) tap(4)
+assert(floor_n==11 and msg=="a long fall / f11" and keys==1,"missing long fall")
+mons={} inspect_grate() state="play" use_lock_key()
+assert(floor_n==12 and msg=="floor 12: pit","shift applied twice")
+-- Force the next roll only, then allow ordinary floor generation.
+local function fall(f,value,expected)
+ floor_n=f mons={} pots=1
+ rnd=function(n) rnd=original assert(n==16) return value end
+ throw_potion()
+ assert(msg==glass and floor_n==f,"direction leaked")
+ inspect_grate() state="play"
+ rnd=function() rnd=original return 0 end
+ notches=0 break_lock()
+ assert(floor_n==expected and next_drop==1 and open_cell(px,py),"forced descent")
+end
+fall(8,15,7) assert(msg=="a short fall / f7","missing short fall")
+fall(1,15,4)
+next_drop=3 hp=1 keys=1 mons={foe(px+1,py,1,5)}
+inspect_grate() state="play" use_lock_key()
+assert(state=="dead" and floor_n==4,"fatal unlock escaped")
+new_run() assert(floor_n==1 and next_drop==1,"restart retained shift")
+printh("OUBLIETTE PASS: potion inputs, room and passage, rewards, frost, healing, hidden falls and reset")
+_init=nil _draw=nil _update60=nil
+'''
 gold_checks = r'''
 _init() fill_map() state="play" px=9 py=9 dir=1
 set_cell(9,9,tiles.floor) set_cell(9,8,tiles.floor)
@@ -491,7 +565,7 @@ for t=1,6 do
    if t==5 then coins=({2,3,4,5})[roll+1] end
    assert(gold==12+coins and xp==mon_db[t].xp+1,"wrong bounty for "..mon_db[t].n)
    assert(msg==mon_db[t].n.." undone"..(coins>0 and " +"..coins.."g" or ""),"wrong gold message")
-   assert(draws==3-shard and #items==1-shard and turns==1 and notches==0,"kill side effects")
+   assert(draws==3-shard and #items==(t==5 and 1-shard or 0) and turns==1 and notches==0,"kill side effects")
   end
  end
 end
@@ -703,15 +777,15 @@ function press(n)
 end
 srand(21) local expected=rnd() srand(21)
 press(5)
-assert(state=="actions" and #action_list==2 and action_index==1 and action_list[1].n=="listen","listen is not the default with food")
+assert(state=="actions" and #action_list==3 and action_index==1 and action_list[1].n=="listen","listen is not the default with food")
 press(3) assert(action_index==2 and action_list[2].n=="eat","down does not choose eat")
 press(2) assert(action_index==1,"up does not choose listen")
-press(2) assert(action_index==2,"menu selection does not wrap")
+press(2) assert(action_index==3 and action_list[3].n=="potion","up does not wrap to potion")
 press(0) press(1)
 assert(dir==1 and px==9 and py==9,"menu arrows move player")
 assert(rnd()==expected,"menu consumes gameplay rng")
 press(5)
-assert(state=="play" and turns==0 and enemy.y==7 and hp==10 and food==3,"menu opening/navigation/cancel spends resources or enemy turn")
+assert(state=="play" and turns==0 and enemy.y==7 and hp==10 and food==3 and pots==1,"menu opening/navigation/cancel spends resources or enemy turn")
 -- Held menu/confirm keys must not cancel or trigger a gameplay action.
 key=5 _update60() _update60()
 assert(state=="actions" and turns==0 and action_index==1,"held X closes menu or reopening keeps eat selected")
@@ -732,7 +806,9 @@ mons={} items={} hp=10 maxhp=31 lvl=2 food=1
 press(5) press(3) press(4)
 assert(state=="play" and hp==14 and food==0 and turns==1,"eat does not heal/consume exactly once")
 press(5)
-assert(#action_list==1 and action_list[1].n=="listen","empty inventory still offers eat")
+assert(#action_list==2 and action_list[2].n=="potion","no-food throw unavailable")
+press(5) pots=0 press(5)
+assert(#action_list==1 and action_list[1].n=="listen","empty inventory still offers supplies")
 press(2) press(3)
 assert(action_index==1,"single-action menu selection escapes list")
 press(4)
@@ -835,13 +911,15 @@ _init=nil _draw=nil _update60=nil
 '''
 menu_render_checks = r'''
 _init() new_run() mons={}
--- Compare Listen, Eat and the single-choice menu with the same play frame.
-for i=1,3 do
- if i==3 then food=0 end
+-- Check all three selections and the smaller menus against the play frame.
+for i=1,5 do
+ local y=({12,19,26,23,19})[i]
+ if i==4 then pots=0 end
+ if i==5 then food=0 end
  state="play" view_dirty=true _draw()
  memcpy(0xa000,0x6000,0x2000)
- open_actions() action_index=i==2 and 2 or 1 _draw()
- assert(pget(6,i==1 and 14 or i==2 and 23 or 19)==9,"missing action highlight")
+ open_actions() action_index=min(i,#action_list) _draw()
+ assert(pget(6,y)==9,"missing action highlight")
  for offset=41*64,0x1fff do
   assert(peek(0x6000+offset)==peek(0xa000+offset),"action strip covers corridor or HUD")
  end
@@ -1342,7 +1420,7 @@ msg_t=1 hints()
 msg_t=0 state="dead" hints()
 state="actions" hints()
 state="play" hints("arrows move  z use","steps and turns let foes act")
-hp=10 hints("z drink potion")
+hp=10 hints("arrows move  z use","steps and turns let foes act")
 items={{x=9,y=8,t=1}} hints("up or z take item")
 items[1].t=7 hints("z inspect chest",free)
 items[1].y=9 hints("z inspect chest",free)
@@ -1360,8 +1438,8 @@ lvl=1 notches=2
 set_cell(9,9,tiles.grate) hints("z inspect grate",free)
 set_cell(9,9,tiles.floor) items={}
 rat.y=5 hints("z throw -1 notch")
-rat.y=4 hints("z drink potion")
-rat.y=5 set_cell(9,7,tiles.wall) hints("z drink potion")
+rat.y=4 hints("arrows move  z use","steps and turns let foes act")
+rat.y=5 set_cell(9,7,tiles.wall) hints("arrows move  z use","steps and turns let foes act")
 set_cell(9,8,tiles.grate) hints("z inspect grate",free)
 set_cell(9,8,tiles.wall) prisoner={x=9,y=8} hints("z talk",free)
 assert(rnd()==expected and turns==0 and hp==10 and pots==1 and notches==2 and rat.hp==4,"preview acted")
@@ -1523,7 +1601,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("potions", potion_checks), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:
@@ -1551,13 +1629,14 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     subprocess.run([*runner, "--limit", "256", "--output", directory], check=True, timeout=90)
     policies = json.loads((directory / "summary.json").read_text())["policies"]
     assert policies["curious"]["reached"]["2"] == 1, "explorer stuck on floor one"
-    # Seed 1 has a prisoner elsewhere on F1. Compare the first decision
-    # after a hit where policies differ, before their routes diverge.
+    # On seed 1, the first throw follows a flank and consumes exactly one turn.
     early, between = (json.loads((directory / f"{name}-1.json").read_text())["events"]
                       for name in ("early", "between"))
     turn = next((i for i, (a, b) in enumerate(zip(early, between)) if a != b), None)
-    assert turn and "flanks -" in early[turn-1], "missing shared flank before healing"
-    assert "potion warms the blood" in early[turn] and "turn right" in between[turn], "wrong healing decision"
+    assert turn and "flanks -" in early[turn-1], "missing shared flank before throw"
+    assert "turn right" in between[turn] and "nothing happens" in early[turn+2]
+    assert [int(e.split()[2]) for e in early[turn-1:turn+3]] == [25, 25, 25, 26]
+    assert [int(e.split()[9]) for e in early[turn-1:turn+3]] == [1, 1, 1, 0]
     sample = directory / "monkey-1.json"
     record = json.loads(sample.read_text())
     assert any(code >= 64 for code in record["inputs"]), "no held inputs"
@@ -1566,4 +1645,4 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     sample.write_text(json.dumps(record))
     result = subprocess.run([*runner, "--replay", sample], capture_output=True, text=True, timeout=75)
     assert result.returncode and "Replay diverged at input 1" in result.stderr, result.stderr
-    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, healing and replay drift")
+    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potion choice and replay drift")

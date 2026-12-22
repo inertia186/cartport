@@ -14,8 +14,9 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - Left/right: turn 90 degrees in place, spending one turn. Enemies may approach or attack after each rotation; turning around costs two turns.
 - Up: move forward or bump/attack a monster.
 - Down: step backward. An enemy behind you blocks retreat without taking damage; the attempt still spends a turn and enemies act.
-- Z: inspect the grate underfoot; otherwise throw one blade notch at the first enemy straight ahead within four tiles. Walls stop targeting. Without notches, attack an adjacent enemy. When no attack occurs, inspect a grate in front or a chest underfoot/in front, pick up another item in front, or use a potion.
+- Z: inspect the grate underfoot, otherwise throw one blade notch at the first enemy straight ahead within four tiles. Walls stop targeting. Without notches, attack an adjacent enemy. When no attack occurs, inspect a grate in front or a chest underfoot/in front, or pick up another item in front.
 - **X then Z** listens. **X, Down, Z** eats if you have food. X always opens the menu with Listen selected. Up/down changes the selection, Z confirms, and X cancels. Only confirming costs a turn. Movement and attacks pause while the menu is open.
+- **X, Up, Z** throws an [unlabeled potion](#unlabeled-potions) at your feet if you have one. Check the selection before confirming. Empty supplies disappear from the menu.
 - Eat appears when you have food. It consumes one ration and heals up to `2 + level` HP when safe. At full health, it keeps the ration. An adjacent living enemy prevents eating; the turn is spent and enemies act, but no ration is consumed.
 - Listen is always available. It costs one turn and leaves your food intact. Before enemies act, you hear the nearest living creature up to six tiles away along a straight, open passage. Walls and corners block the clue. Equal distances favor right, behind, left, then ahead. If nothing is in earshot, the message reads "silence." The clue stays visible above the enemy response.
 - Listen uses text. Rats scratch, slimes make wet slaps, bats beat their wings, skeletons rattle, goblins scuff their boots, and wraiths whisper. Directions are relative to your current heading.
@@ -27,6 +28,42 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - Dying on an Eat or Listen turn unlocks the joke death-screen achievement **Rest in Pieces**. Surviving that action and dying on a later turn does not count.
 - An adjacent enemy outside the cell you face deals +1 damage after defense, including side and rear attacks. The message says "flanks" when this bonus applies. Turning toward an enemy protects you from that enemy's bonus on the ensuing enemy turn.
 - Each enemy hit can break one shield point after defense protects against that hit: rat 5%, bat 10%, skeleton 20%, goblin 30%, wraith 40%. Each attack-strength point above the species base adds 5 percentage points; elites add 10, capped at 75%. Slimes always have 0% chance, including merged and elite slimes. Breakage applies to the displayed defense total, including level-up bonuses, and the hit message adds `shield -1`. Each attacker rolls separately; defense cannot fall below zero.
+
+## Unlabeled potions
+
+Open the X menu and press Up to wrap from Listen to
+[Potion](visual-proof/hints/hint-potion.png). Confirm with Z to smash a
+bottle, even at full health or surrounded. It costs one turn. Each bottle
+rolls its effect when it breaks. You can count on a ration when it's safe
+to eat. You can't count on a potion to heal you.
+
+<details>
+<summary>Playtest spoilers and effect odds</summary>
+
+| Chance | Effect |
+| --- | --- |
+| 37.5% | [Fire](visual-proof/potions/potion-fire.png) deals 5 plus the floor number in damage to each foe. Kills give the usual rewards before survivors act. |
+| 25% | [Frost](visual-proof/potions/potion-frost.png) stops affected enemies for the throw and the next turn. A blue outline marks frozen creatures. |
+| 25% | [Healing](visual-proof/potions/potion-healing.png) restores up to 11 HP before enemies act. |
+| 12.5% | [Nothing happens](visual-proof/potions/potion-glass.png) until the next successful descent. |
+
+Fire and frost reach every living enemy in the room, including those
+behind you. In a passage they reach only the four adjacent squares.
+
+A hidden change sends the next grate [three floors down](visual-proof/potions/potion-long.png)
+or [one floor up](visual-proof/potions/potion-short.png) with equal odds.
+On floor 1 it always sends you down three. The destination is freshly
+generated. A second hidden change replaces the first. Other throws and
+failed locks leave it alone. A new run clears it.
+
+Regenerate the captures from the Cartport root with
+
+```sh
+python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/potions \
+  --scenes potion-fire potion-frost potion-healing potion-glass potion-long potion-short
+```
+
+</details>
 
 ## Blade notches and keys
 
@@ -53,8 +90,8 @@ chests (14–35 gold plus an item). Opening a chest could pay for a
 prisoner's offer, but spending your last key means risking the grate.
 
 Deeper down, goblins carry 2–5 gold. Half of skeletons carry 1–2 gold.
-Rats, slimes, bats and wraiths carry none. Every kill still earns XP
-and has a separate 14% chance to drop a potion. When you find coins on
+Rats, slimes, bats and wraiths carry none. Every kill still earns XP.
+Only goblins can drop a potion, with a 14% chance. When you find coins on
 an enemy, the kill message shows how much you collected.
 
 ## Enemy pursuit
@@ -111,9 +148,7 @@ the reminder explains that enemies act when you step or turn.
 
 Face an adjacent enemy and [Up or Z attacks](visual-proof/hints/hint-melee.png).
 If you have a blade notch, [Z throws it](visual-proof/hints/hint-throw.png)
-and Up still attacks in melee. Watch the Z hint before trying to
-[drink a potion](visual-proof/hints/hint-potion.png). A target in range
-takes priority. Talking and inspecting a chest or
+and Up still attacks in melee. Use the X menu for potions. Talking and inspecting a chest or
 [grate](visual-proof/hints/hint-grate.png) are free.
 
 Select Eat to see how much HP you'll recover. If a living enemy is next
@@ -161,8 +196,8 @@ in the HUD. Counts show through 999, then display `+++`.
 
 The [action strip](visual-proof/interface/actions-rat.png) sits above the
 corridor. It highlights the selected action in gold, explains its effect
-and warns in yellow that enemies get a turn. Without food, only Listen and
-the confirm and cancel controls appear. Lock and trade prompts keep their
+and warns in yellow that enemies get a turn. Without food or potions,
+only Listen and the confirm and cancel controls appear. Lock and trade prompts keep their
 supply counts in the header. The lock prompt leaves room for shield loss
 and the result of the attempt.
 Both death screens keep the final stats visible. Only exploration shows the
@@ -278,7 +313,7 @@ Current shape:
 - Connected room-and-passage generation with reserved stone, occasional loops, floor themes, and a locked grate at maximum walking distance.
 - First-person viewport with projected masonry, a dark vanishing point, warm torch edges, iron floor grates, open arrival shafts, items, chests, and monsters.
 - Turn loop where player actions resolve first, then monsters act when the action spends a turn.
-- Movement, backward stepping, bump/attack, `Z` use, potion use, grate descent, and an `X` menu for eating and listening.
+- Movement, backward stepping, bump/attack, `Z` use, grate descent, and an `X` menu for listening, eating and throwing potions.
 - Monster roster with floor-scaled selection, elite variants, line-of-sight wakeups, hunting, wandering, attacks, drops, and XP rewards.
 - Slimes touching along an edge spend both of their turns combining. The survivor adds their remaining/max health and attack strength, keeps any elite status, and grows visibly with an `x2`, `x3`, etc. label. Wounds carry over. Each participant can combine only once per enemy turn and cannot also move or attack that turn; larger clusters take multiple turns to merge.
 - Inventory and progression for HP, XP, level, gold, potions, keys, rations, attack, and defense.
@@ -308,7 +343,7 @@ Implementation stance:
 - Native scanline palette switching (`0x5f5f`, `0x5f70..0x5f7f`) gives rows 8–91 the dungeon palette while the title strip and bottom HUD retain the UI palette. Stone gains a warm highlight and brown shadow tone. World blues and skin tones also have their own mappings. Both display palettes are applied after sprite blits and masonry blending reset them. The title illustration and the action and death panels fit inside the dungeon palette band.
 - A dirty-view flag limits the heavier masked redraw to state changes, short visual effects, message changes, and low-frequency torch/creature ticks.
 - Turn resolution is intentionally explicit: player input -> action result -> monster phase -> death check. Every spent turn includes the monster phase, including rotations. Only one player action is accepted per update, so simultaneous inputs cannot act again after a fatal turn.
-- Slimes combine opportunistically with an adjacent partner that has not acted yet, staying on the survivor's tile. Absorption grants no kill rewards. Defeating the survivor scales XP by the number of combined slimes, with no gold and the usual single potion-drop chance. Projected size grows with the square root of that count, capped at twice normal size; health and attack continue adding beyond the visual cap.
+- Slimes combine opportunistically with an adjacent partner that has not acted yet, staying on the survivor's tile. Absorption grants no kill rewards. Defeating the survivor scales XP by the number of combined slimes, with no gold or potion drops. Projected size grows with the square root of that count, capped at twice normal size; health and attack continue adding beyond the visual cap.
 - The action menu is a list of names, hints, and action functions assembled on opening. Chests and grates share the same lock choices and resolution, with hints distinguishing free choices from enemy turns. The compact overlay leaves HP and messages visible below it. Confirm/cancel keys must be released after menu transitions before they can act again.
 - Browser and cartridge exports are generated from the `.p8` cart after validation.
 

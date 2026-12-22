@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 7,822 of 8,192 tokens, leaving 370 free.
+the full cartridge uses 8,128 of 8,192 tokens, leaving 64 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 370 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 64 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 370
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 64
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -144,6 +144,12 @@ free. Native checks cover all four damage rolls against regular and elite
 enemies at levels 1–14 with zero through three notches, then exercise a
 key, a broken notch, a throw and two replacement notches.
 
+On 2026-12-21, [unlabeled potions](README.md#unlabeled-potions) spent 306
+of the 370 tokens available at `b181e67`. Two full-cart measurements
+confirmed 64 free. The renderer fixture outgrew its test cart. Removing
+its extra startup wrapper and single-iteration facing loop kept the same
+two seeds, four theme and heading pairs, monster poses and assertions.
+
 ## Recording a climb
 
 Run the relevant measure twice. A successful command means the measurement
@@ -188,7 +194,7 @@ or leave.
 
 **Measure.** Compare the percentage of runs reaching each floor, especially
 6, 15 and 25. Only compare the two Survival Monkey policies to isolate the
-healing rule. Different inputs change later random draws, so a shared
+choice to throw a potion under attack. Different inputs change later random draws, so a shared
 starting seed does not guarantee identical later floors.
 
 **Ceiling.** Watch for both extremes. Does everyone coast to floor 25, or
@@ -216,10 +222,12 @@ entrance. It has no route to the grate in advance. Both explorers bump
 enemies to save blade notches, save the last key for a grate and try to
 break a grate lock if out of keys.
 
-Both Survival policies consider healing at or below 70% HP after prioritizing
-an adjacent enemy, grate or pickup ahead. `between` waits until no enemy is
-in sight ahead and HP did not fall on the last input. `early` also tries a
-potion in danger when Z is free to drink. Both eat only in apparent safety.
+Both Survival policies try to eat at or below 70% HP when no enemy is in
+sight ahead, HP did not fall on the last input and no grate or pickup
+takes priority. `between` relies on food. `early` also throws a potion
+immediately after a hit leaves it at or below 70% HP. It uses X, Up, Z
+without knowing the result. Earlier runs with drinkable potions used
+different strategies.
 
 Run from the Cartport root with Python 3.10+ and native PICO-8. Set
 `PICO8_BIN` if the binary is outside the usual macOS app location.
@@ -243,7 +251,9 @@ player stats, position, heading, menu state, entity counts, gear wear, the
 lethal attacker and messages. Hidden enemy positions and rendered frames
 are outside that comparison.
 
-`summary.json` records reach counts and percentages by floor, supplies used
+`summary.json` counts each floor actually visited once per run, even if a
+player returns to it. A long fall gives no credit for skipped floors.
+It also records percentages by floor, supplies used
 and left, gear losses and killing blows. Runs that exhaust the input budget
 count separately from deaths. The [native suite](../../scripts/check-oubliette.py)
 checks all modes on seed 1 and deliberately corrupts an event to test replay
@@ -268,7 +278,7 @@ historical. The playtester mistook every square ahead for a prisoner door
 whenever the floor had a prisoner. Both Survival policies skipped potions
 on those floors. Rerun the comparison before drawing balance conclusions.
 The corrected playtester checks only the square ahead. On seed 1 with the
-80% prisoner chance, the regression checks the first decision where the
+80% prisoner chance, the earlier regression checked the first decision where the
 policies differ. After a rat flanks the player, `early` drinks a potion
 and `between` turns to fight.
 
@@ -327,6 +337,15 @@ between fights, a bat survived the first swing and hit back for 4 HP.
 Two runs ended a floor or two earlier and 62 reached the same floor.
 Only 11 runs reached player level 10. The Survival policies never throw
 shards, so these runs say little about when players will spend one.
+
+**Unlabeled potion playtest, 2026-12-21.** Both Survival policies played
+seeds 1–32 with a 2,048-input limit. All 64 runs replayed successfully
+across 26,945 inputs. The 106 throws produced 38 fires, 25 freezes, 33
+heals and 10 hidden changes. Five grates sent the player down three floors
+and three sent the player up one. All other descents went down one floor.
+The old healing comparison no longer applies. Watch whether players
+recognize that food is their reliable way to heal, and whether they can
+afford to save a bottle for a crowded room.
 
 **Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
 before setting a balance target. Keep difficulty unchanged for now. Future

@@ -45,7 +45,7 @@ function reset_player()
  hp,maxhp,lvl,xp=26,26,1,0
  gold,pots,keys,food=0,1,0,3
  atk,notches,def=4,0,0
- turns,floor_n=0,1
+ turns,floor_n,next_drop=0,1,1
  motion_t,hit_t,hurt_t,shield_t=0,0,0,0
  rest_death,action_keys_held=false,false
 end
@@ -167,7 +167,10 @@ function new_floor(response)
  for i=1,4 do
   if open_cell(px+dirs[i][1],py+dirs[i][2]) then dir=i break end
  end
- say("floor "..floor_n..": "..themes[theme],response)
+ local landing=next_drop==1 and "floor "..floor_n..": "..themes[theme]
+  or (next_drop<0 and "a short fall" or "a long fall").." / f"..floor_n
+ next_drop=1
+ say(landing,response)
 end
 
 function id(x,y)
@@ -433,10 +436,40 @@ function throw_blade(target)
  hit_monster(target,1)
 end
 
-function drink_potion()
+function room_at(x,y)
+ for r in all(rooms) do
+  if x>=r.x and x<r.x+r.w and y>=r.y and y<r.y+r.h then return r end
+ end
+end
+
+function throw_potion()
  pots-=1
- hp=min(maxhp,hp+11)
- tick("potion warms the blood")
+ local roll=rnd(16)
+ if roll>=14 then
+  -- Only the next successful descent reveals the latest shift.
+  next_drop=roll>=15 and floor_n>1 and -1 or 3
+  tick("glass breaks. nothing happens")
+ elseif roll>=10 then
+  local gain=min(11,maxhp-hp)
+  hp+=gain
+  tick(gain>0 and "your wounds close +"..gain.." hp" or "a warm glow. hp full")
+ else
+  local room=room_at(px,py)
+  local fire,count,before,purse=roll<6,0,lvl,gold
+  if fire then shake=3 sfx(0) end
+  for m in all(mons) do
+   if m.hp>0 and (room and room_at(m.x,m.y)==room or not room and distance(m,px,py)==1) then
+    count+=1
+    if fire then damage_monster(m,floor_n+5)
+    else m.ice=2 end
+   end
+  end
+  local result=fire and "flames erupt" or "the air freezes"
+  if count>0 then result=fire and "fire hits "..count or count.." frozen for 2 turns" end
+  if gold>purse then result..=" +"..(gold-purse).."g" end
+  if lvl>before then result..=" / level "..lvl end
+  tick(result)
+ end
 end
 
 -- Resolve without acting so the idle HUD follows the same priority as Z.
@@ -470,7 +503,6 @@ function z_action()
   return walk,1,"up or z take item"
  end
 
- if pots>0 and hp<maxhp then return drink_potion,nil,"z drink potion" end
  return nil,nil,"arrows move  z use","steps and turns let foes act"
 end
 
@@ -507,6 +539,7 @@ function open_actions(lock)
     or "1 food +"..min(maxhp-hp,2+lvl).."hp"
    add_action("eat",hint,eat_food)
   end
+  if pots>0 then add_action("potion","throw 1 / random",throw_potion) end
  end
  action_index,action_keys_held=1,true
  state,view_dirty="actions",true
@@ -645,7 +678,7 @@ function open_lock()
  if action_lock.grate then
   tick("grate swings open")
   if state!="dead" then
-   floor_n+=1
+   floor_n+=next_drop
    hp=min(maxhp,hp+4)
    state="play"
    new_floor(reply)
@@ -666,14 +699,18 @@ function open_chest(it)
 end
 
 function hit_monster(m,thrown_damage)
- hit_t=10
- local species=mon_db[m.t]
- local result
+ hit_t,shake=10,3
+ sfx(0)
  local power=atk+notches-max(0,blade_need()-notches)
  local dmg=thrown_damage or max(1,power+flr(rnd(4))-1-(m.elite and 1 or 0))
+ tick(damage_monster(m,dmg,thrown_damage))
+end
+
+-- Resolve one victim without advancing other monsters during a blast.
+function damage_monster(m,dmg,thrown)
+ local species=mon_db[m.t]
+ local result
  m.hp-=dmg
- shake=3
- sfx(0)
  if m.hp<=0 then
   local mass=m.mass or 1
   xp+=(species.xp+floor_n)*mass
@@ -685,15 +722,15 @@ function hit_monster(m,thrown_damage)
    gold+=coins
    result..=" +"..coins.."g"
   end
-  if rnd()<.14 then add(items,{x=m.x,y=m.y,t=1}) end
+  if rnd()<.14 and m.t==5 then add(items,{x=m.x,y=m.y,t=1}) end
   local before=lvl
   level_check()
   if lvl>before then result..=" / level "..lvl end
  else
   m.wake=60
-  result=(thrown_damage and "throw " or "hit ")..species.n.." -"..dmg
+  result=(thrown and "throw " or "hit ")..species.n.." -"..dmg
  end
- tick(result)
+ return result
 end
 
 function level_check()
@@ -715,7 +752,8 @@ function monsters_act()
  for m in all(mons) do
   if m.hp>0 and not acted[m] then
    acted[m]=true
-   if m.t==2 and combine_slime(m,acted) then
+   if (m.ice or 0)>0 then m.ice-=1
+   elseif m.t==2 and combine_slime(m,acted) then
     if hits==0 and distance(m,px,py)<=4 and has_line(m.x,m.y,px,py) then
      response="slimes combine x"..m.mass
     end
@@ -758,7 +796,7 @@ end
 
 function combine_slime(m,acted)
  for other in all(mons) do
-  if other.t==2 and other.hp>0 and not acted[other] and distance(m,other.x,other.y)==1 then
+  if other.t==2 and other.hp>0 and (other.ice or 0)==0 and not acted[other] and distance(m,other.x,other.y)==1 then
    m.hp+=other.hp
    m.mhp+=other.mhp
    m.atk+=other.atk
@@ -1170,10 +1208,11 @@ function draw_world_mon(m,r,d)
  local s=max(6,flr(sizes[m.t]*scale/view_z(d)))
  local cy=base-s/2-3
  if m.t==3 or m.t==6 then cy-=max(2,7-d) end
- local id,rise=monster_pose(m.t,idle_frame)
+ local frozen=(m.ice or 0)>0
+ local id,rise=monster_pose(m.t,frozen and 0 or idle_frame)
  local top=cy-s/2-flr(rise*s/16)
  ovalfill(cx-s*.34,base-5,cx+s*.34,base-2,0)
- draw_sprite(id,cx-s/2,top,s,s,m.elite and 8 or 0)
+ draw_sprite(id,cx-s/2,top,s,s,frozen and 12 or m.elite and 8 or 0)
  if m.elite then
   pset(cx-3,top-2,10)
   pset(cx,top-4,10)
@@ -1308,21 +1347,21 @@ function draw_actions()
  local controls="up/down  z act  x back"
  if not lock then
   -- Keep the sightline and the floor clear while choosing a turn.
-  panel(3,10,124,39,0,5)
+  panel(3,9,124,39,0,5)
   local single=#action_list==1
   for i=1,#action_list do
-   local y=single and 19 or 14+(i-1)*9
+   local y=single and 19 or #action_list==3 and 12+(i-1)*7 or 14+(i-1)*9
    if i==action_index then
     rectfill(6,y-1,38,y+5,9)
     print(">",7,y,0)
    end
    print(action_list[i].n,13,y,i==action_index and 0 or 6)
   end
-  line(41,13,41,28,5)
-  print(a.hint,44,14,7)
-  print(cost,44,23,10)
-  rectfill(5,30,122,37,1)
-  centered(single and "z act  x back" or controls,32,6)
+  line(41,12,41,30,5)
+  print(a.hint,44,15,7)
+  print(cost,44,24,10)
+  rectfill(5,32,122,38,1)
+  centered(single and "z act  x back" or controls,33,6)
   return
  end
  local trade=lock.trader

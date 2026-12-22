@@ -9,10 +9,9 @@ btnp=function(n) return pressed&(1<<n)!=0 end
 -- wall rays. Only identify objects straight ahead, stopping at occlusion.
 local delta={-32,1,32,-1}
 local known,visited,here,level
-local chest=false
 local function observe()
  if level!=floor_n then
-  level,known,visited,here,chest=floor_n,{},{},0,false
+  level,known,visited,here=floor_n,{},{},0
  end
  visited[here]=true
  for side=-1,1 do
@@ -28,7 +27,7 @@ local function observe()
  local x,y=front(1)
  local item=item_at(x,y)
  local pickup=item and (item.t!=7 or not visited[here+delta[dir]])
- return enemy,cell(x,y)==tiles.grate,pickup,prisoner_at(x,y)
+ return enemy,cell(x,y)==tiles.grate,pickup
 end
 
 -- Find the shortest route to a seen, unvisited square. Prefer straight
@@ -55,15 +54,15 @@ local function explore()
  return right
 end
 
+local throwing=false
 local function menu()
  local entry=action_list[action_index].n
- if entry=="listen" then return down end
- if entry=="eat" or entry=="break the lock" then return z end
+ if entry=="listen" then return throwing and up or down end
+ if entry=="eat" or entry=="potion" or entry=="break the lock" then return z end
  if entry=="use a key" then
   if action_lock.grate then return keys>0 and z or down end
   -- Reserve the last key for the exit.
-  chest=keys<=1
-  return chest and xmenu or z
+  return keys<=1 and xmenu or z
  end
  return xmenu
 end
@@ -71,16 +70,14 @@ end
 local hurt=false
 local function choose()
  if state=="actions" then return menu() end
- local enemy,grate,pickup,door=observe()
+ local enemy,grate,pickup=observe()
+ -- Decide before opening the menu. Navigation itself clears the hit cue.
+ throwing=policy=="early" and hurt and hp<=maxhp*.7 and pots>0
+ if throwing then return xmenu end
  -- Bump to attack in melee. Z can waste a blade notch here.
  if enemy==1 or grate or pickup then return up end
  if policy!="curious" then
-  local danger=hurt or enemy
-  if hp<=maxhp*.7 and (not danger or policy=="early") then
-   -- Contextual Z can target a prisoner or throw down an open hall.
-   if pots>0 and not chest and not door and (not enemy or notches==0) then return z end
-   if food>0 and not danger then return xmenu end
-  end
+  if food>0 and hp<=maxhp*.7 and not hurt and not enemy then return xmenu end
   if hurt and not enemy then return right end
  end
  return explore()
@@ -112,7 +109,6 @@ local function play(code)
  -- Track successful steps by the visible movement cue.
  if here and motion_y==2 and motion_t==6 then
   here+=delta[dir]
-  chest=false
  end
  pressed=0
  for i=1,flr(code/64) do _update60() end

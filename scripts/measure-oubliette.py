@@ -130,7 +130,7 @@ def tokens(*, check=False):
     free = 8192 - used
     print(f"Cartridge tokens: {used}/8192 used, {free} free")
     if check:
-        reserve = 370  # See feature spending in HILLS.md.
+        reserve = 64  # See feature spending in HILLS.md.
         if free < reserve:
             raise SystemExit(f"Oubliette has fewer than {reserve} free tokens. Record intentional spending in HILLS.md.")
         print(f"OUBLIETTE PASS: at least {reserve} free cartridge tokens")
