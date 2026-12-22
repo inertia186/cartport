@@ -335,6 +335,25 @@ select {
   border: 0;
 }
 
+.selected-game-stage[data-game="oscillarium"] .player-host {
+  container-type: inline-size;
+}
+
+.selected-game-stage[data-game="oscillarium"] .embed-frame {
+  /* At 512px wide the export needs 54px on the right of its centered
+     canvas. It also reserves 5% of the frame height as padding. */
+  aspect-ratio: auto;
+  height: calc(100cqw - 90px);
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .selected-game-stage[data-game="oscillarium"] .embed-frame {
+    /* PICO-8 puts the touch controls below the canvas. */
+    height: auto;
+    aspect-ratio: 3 / 5;
+  }
+}
+
 .playtest-shell {
   margin-top: 1rem;
   display: grid;

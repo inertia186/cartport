@@ -748,7 +748,7 @@ function App() {
                 ) : null}
               </div>
 
-              <div className="selected-game-stage">
+              <div className="selected-game-stage" data-game={selectedGame.id}>
                 <CartridgeImage game={selectedGame} />
 
                 <GamePlayer

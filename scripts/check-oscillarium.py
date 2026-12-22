@@ -26,10 +26,17 @@ tap(4) tap(1)
 _draw()
 assert(pget(2,80)==11 and pget(34,80)==10,"picked and active cards")
 assert(pget(3,90)==7,"white trace on picked card")
+assert(pget(95,48)!=12,"no average before matching")
 tap(5)
 _draw()
 assert(pget(73,48)==1 and pget(75,48)==11,"picked label on dark background")
 tap(5) tap(0) tap(4)
+flip()
+
+-- A wrong pair leaves the normal card grid in place.
+tap(4) tap(3) tap(4)
+_draw()
+assert(wrong_t>0 and pget(2,99)==10 and pget(95,48)!=12,"no wrong-pair reveal")
 flip()
 
 -- Every ordered pair, including pressing the same component twice.
@@ -68,8 +75,21 @@ function browse(dir)
 end
 function solve()
  for i in all(puzzles[cur].ans) do cursor=i tap(4) end
+ for tick=1,29 do frame() end
+ local ids=puzzles[cur].ans
  _draw()
- for tick=1,89 do frame() end
+ assert(pget(95,48)==12,"average label on correct pair")
+ assert(match_progress()==60 and pget(64,86-wave_offset(ids,.5,1.5))==7,"midpoint")
+ assert(pget(124,86-wave_offset(ids,1,1.5))!=12,"untraced end")
+ flip()
+ for tick=1,30 do frame() end
+ _draw()
+ for x=0,120 do
+  local y=86-wave_offset(ids,x/120,1.5)
+  assert(pget(4+x,y)==12,"average must reproduce target")
+ end
+ flip()
+ for tick=1,30 do frame() end
  assert(#pick==0 and right_t==0,"confirmation ended")
 end
 solved={} total=0

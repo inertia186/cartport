@@ -31,7 +31,8 @@ The eight cards below the plots use a yellow cursor and green checked selections
 Check the second pick immediately against the authored pair in either order.
 
 - A wrong pair clears both picks and shows a red retry message. The player can retry immediately.
-- A correct pair plays both component cues on separate channels. Mark the current target solved, count it once, and keep both picks visible for 90 frames at 60 Hz. Ignore input during the confirmation.
+- A correct pair plays both component cues on separate channels. Mark the current target solved and count it once. Ignore input during the 90-frame confirmation at 60 Hz.
+- During confirmation, replace the component plot and cards with a larger plot of both picks. For one second a white dot traces the mean in blue, synchronized with the target above. Hold the finished plot for half a second. The time axis is unchanged and the vertical scale is tripled.
 - Move forward to the next unsolved target, wrapping as needed. Reset the cursor to the first card.
 - After all eight are solved, announce completion and leave the final target open. Keep the completion count visible during free exploration and replay. Progress lasts until the cartridge restarts.
 

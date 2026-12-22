@@ -189,12 +189,51 @@ function _draw()
  local p=puzzles[cur]
  draw_scope(13,"target 0"..cur,p.name,p.ans,1)
  if solved[cur] then print("solved",99,15,11) end
- draw_scope(46,"component",waves[cursor].n,{cursor},2)
- if #pick==0 then print("pick two",91,48,6)
- elseif #pick==1 then print("picked "..waves[pick[1]].n,75,48,11)
- else print("matched",95,48,11) end
- draw_cards()
+ if right_t>0 then
+  draw_match()
+ else
+  draw_scope(46,"component",waves[cursor].n,{cursor},2)
+  if #pick==0 then print("pick two",91,48,6)
+  else print("picked "..waves[pick[1]].n,75,48,11) end
+  draw_cards()
+ end
  draw_nav()
+end
+
+function match_progress()
+ -- Trace the midpoint for one second, then hold the complete result.
+ return min(120,(90-right_t)*2)
+end
+
+function draw_match()
+ local a,b={pick[1]},{pick[2]}
+ rect(0,46,127,116,1)
+ rectfill(1,46,126,55,1)
+ print("(",3,48,7)
+ print(waves[pick[1]].n,8,48,10)
+ print("+",31,48,7)
+ print(waves[pick[2]].n,39,48,14)
+ print(") / 2 =",60,48,7)
+ print("average",95,48,12)
+ for x=4,124,6 do
+  for y=62,110,6 do pset(x,y,1) end
+ end
+ for x=34,94,30 do line(x,57,x,115,1) end
+ line(4,86,124,86,5)
+ draw_wave(a,4,86,120,1.5,10)
+ draw_wave(b,4,86,120,1.5,14)
+
+ local px=match_progress()
+ draw_wave(pick,4,86,120,1.5,12,1,px)
+ if px<120 then
+  local x,t=4+px,px/120
+  local ya=86-wave_offset(a,t,1.5)
+  local yb=86-wave_offset(b,t,1.5)
+  line(x,ya,x,yb,6)
+  circfill(x,ya,1,10)
+  circfill(x,yb,1,14)
+  circfill(x,86-wave_offset(pick,t,1.5),1,7)
+ end
 end
 
 function draw_scope(y,title,name,ids,area)
@@ -274,16 +313,16 @@ function draw_nav()
  draw_key(96,"x","back",12)
 end
 
-function draw_wave(ids,x,mid,w,scale,col,halo)
+function draw_wave(ids,x,mid,w,scale,col,halo,upto)
  local last=mid-wave_offset(ids,0,scale)
  -- a shared glint passes over both traces without moving either wave
- local sweep=flr(time()%4*36)
- for px=1,w do
+ local sweep=right_t>0 and match_progress() or flr(time()%4*36)
+ for px=1,upto or w do
   local yy=mid-wave_offset(ids,px/w,scale)
   local ink=col
   if halo then
    line(x+px,min(last,yy)-1,x+px,max(last,yy)+1,halo)
-   if abs(px-sweep)<5 then ink=7 end
+   if not upto and abs(px-sweep)<5 then ink=7 end
   end
   line(x+px-1,last,x+px,yy,ink)
   last=yy

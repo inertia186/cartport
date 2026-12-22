@@ -22,7 +22,9 @@ Each of the eight exhibits shows a target made from two of the eight component w
 
 The second pick immediately checks the pair in either order. There is no live sum preview. A wrong pair clears both picks so you can try again on the same target.
 
-A correct pair plays both cues together and marks the exhibit solved. After 1.5 seconds, the next unsolved exhibit opens. You can revisit any exhibit, and each counts once. Finish all eight and the counter reads **8/8 complete**. You can keep exploring. Restarting the cart clears progress.
+A correct pair plays both cues together and marks the exhibit solved. Watch the white dot move halfway between the yellow and pink waves. It draws their average in blue, matching the target above. Try **Mirror** to see how two opposing waves nearly cancel.
+
+After 1.5 seconds, the next unsolved exhibit opens. You can revisit any exhibit, and each counts once. Finish all eight and the counter reads **8/8 complete**. You can keep exploring. Restarting the cart clears progress.
 
 ### Design notes
 
