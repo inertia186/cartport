@@ -12,46 +12,30 @@ Can a player learn waveform recognition by looking at a target waveform and choo
 
 The player is visiting the Oscillarium, a tiny signal museum where Analysis Mode teaches waveform recognition by reconstructing combined waves. A later Play Mode should use that recognition skill in a more game-like puzzle.
 
-## Verbs
+## Analysis Mode
 
-- inspect target waveform
-- use a generalized focus shell to choose target area or component area
-- focus into the target area and select different combined target waveforms
-- focus into the component area and move among candidate waves with up/down/left/right
-- audition highlighted candidate as a short chip-audio cue
-- select / deselect two candidate waves
-- immediately evaluate when the second component is selected
-- hear correct selected pairs layered on separate channels
-- advance after a correct match
+The top plot shows the target. The second plot shows the highlighted component at the same width and scale. Vertical guides divide both plots into four equal sections for comparison. The target is the mean of the two component values at each sample. The player never sees a live sum of their picks.
 
-## Room / screen shape
+The blue target and amber component traces stay still as a shared highlight sweeps across them. The eight lights beside the museum sign track solved exhibits in order. A yellow underline marks the current exhibit.
 
-Single-screen exhibit layout:
+The eight cards below the plots use a yellow cursor and green checked selections. The bottom strip shows controls for the current focus or brief feedback. Its shrinking bar shows how long the feedback will remain.
 
-- target waveform at the top
-- candidate component cards below
-- no reserved selected/sum/status area; feedback appears transiently as an overlay/toast
-- compact navigation hints at the bottom edge
+### Navigation
 
-Navigation model:
+- Start on the component grid. Arrows move the cursor. Z picks and auditions the highlighted wave. Pressing Z on the picked card removes it.
+- X backs out of either area. Arrows switch areas, Z focuses the chosen area, and X returns to the grid.
+- With the target focused, arrows cycle through all eight exhibits with wraparound. Changing targets clears pending picks.
 
-- initial focus is the component area
-- `x` backs out to area selection
-- area selection chooses between target/top and components/bottom
-- `z` focuses into the selected area
-- focused target area uses arrows to change combined target waveform
-- focused component area uses arrows to move among component waves; `z` picks
-- there is no live summed-wave preview or reserved feedback band in Analysis Mode; the second pick is evaluated blindly as pass/fail, and correct/incorrect feedback is transient
+### Matching and progression
 
-## Success
+Check the second pick immediately against the authored pair in either order.
 
-The selected two waveforms are the intended components of the target waveform.
+- A wrong pair clears both picks and shows a red retry message. The player can retry immediately.
+- A correct pair plays both component cues on separate channels. Mark the current target solved, count it once, and keep both picks visible for 90 frames at 60 Hz. Ignore input during the confirmation.
+- Move forward to the next unsolved target, wrapping as needed. Reset the cursor to the first card.
+- After all eight are solved, announce completion and leave the final target open. Keep the completion count visible during free exploration and replay. Progress lasts until the cartridge restarts.
 
-## Failure / reset
-
-Incorrect two-wave selections immediately clear the selected pair, reset the combined waveform display, flash a red wrong-pair indicator, and keep the same puzzle active.
-
-Correct two-wave selections immediately flash a green correct-pair indicator and unlock the next exhibit.
+Run `python3 scripts/check-oscillarium.py` from the repository root to exercise matching and progression in PICO-8.
 
 ## Play Mode placeholder
 
@@ -65,7 +49,3 @@ Play Mode is intentionally undefined for now. The key design rule is that it sho
 - more than two selected components
 - complex scoring by curve distance
 - procedural puzzle generation beyond a small hand-authored set
-
-## First implementation bias
-
-Prioritize readability of waveform composition over sound fidelity. PICO-8 SFX can add exhibit flavor later, but the first mode should work visually even with audio muted.

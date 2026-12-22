@@ -76,7 +76,7 @@ const games = [
       label: '⬇'
     },
     cartridgeBlurb:
-      'Mode One prototype: inspect the target waveform, pick two component waves, and submit the pair that recreates the signal.',
+      'Use the arrows to compare waves. Z picks or removes a wave. Your second pick checks the pair. X lets you browse all eight exhibits.',
     status: 'playtest',
     player: {
       kind: PLAYER_KIND.localExport,

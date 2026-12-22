@@ -12,35 +12,23 @@ Primary question: can the player learn to recognize which two component waves pr
 
 Analysis Mode is the teaching/inspection mode. It builds the waveform literacy that a later Play Mode should spend on the real puzzle.
 
-### Loop
+### How to play
 
-1. Show a target waveform.
-2. Show several candidate component waves.
-3. Player selects exactly two candidates.
-4. The game draws the summed waveform live.
-5. If the sum matches the target, the exhibit advances.
+Each of the eight exhibits shows a target made from two of the eight component waves. The full-width plots share a time axis. Move the cursor to compare a single component with the target. Try following the peaks and troughs, especially where two waves might cancel each other out.
 
-### First candidate rules
+- **Arrows** move between cards. The lower plot shows the highlighted component.
+- **Z** picks that component and plays its short sound. Press Z on the same card again to undo the pick. A green check marks a picked card.
+- **X** backs out to area selection. Use the arrows to choose the target or the components and Z to focus. With the target focused, arrows cycle through the exhibits in either direction. Press X twice to return to the cards.
 
-- Use simple sine-like wave families first.
-- Keep matching visual and readable before making it musical.
-- Start with integer-ish frequencies and phase choices.
-- Judge by intended pair identity in the first site prototype; later carts can score by numeric curve error.
+The second pick immediately checks the pair in either order. There is no live sum preview. A wrong pair clears both picks so you can try again on the same target.
 
-### Audio stance
+A correct pair plays both cues together and marks the exhibit solved. After 1.5 seconds, the next unsolved exhibit opens. You can revisit any exhibit, and each counts once. Finish all eight and the counter reads **8/8 complete**. You can keep exploring. Restarting the cart clears progress.
 
-PICO-8 supports chip-audio cues through SFX channels, but the first design should not depend on arbitrary true waveform playback.
+### Design notes
 
-Current first pass:
+The target is the average of the two component waves, which keeps the trace within the plot. The cart checks the authored pair by identity. The short PICO-8 sound effects are cues for the components. The puzzle is playable with sound off.
 
-- each component has a short signature cue
-- Analysis Mode currently has eight component waveforms and eight hand-authored target combinations
-- pressing `x` auditions the highlighted candidate
-- pressing `z` selects/deselects the highlighted candidate
-- when two components are selected, their cues layer on separate channels
-- submit/correct/incorrect states have small feedback cues
-
-The visual waveform remains the source of truth for Mode One; sound is an inspection aid and exhibit flavor.
+The [sketch contract](../../pico8/oscillarium/sketch-contract.md) describes the cartridge behavior.
 
 ## Play Mode Direction
 
