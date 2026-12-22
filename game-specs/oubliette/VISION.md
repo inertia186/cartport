@@ -44,6 +44,58 @@ two together could find treasure behind a false wall.
 Some rooms should be rare. Some encounters might happen only under particular
 conditions. Keep the grate reachable even if the player misses every secret.
 
+### Unlabeled potions
+
+Someone who remembers you might lower a ration through the grate. The
+bottle you took from a goblin has been sitting in the dark for far too
+long. Would you throw it at your feet with three monsters closing in?
+
+**Rations are dependable. Potions are a gamble.** Keep one potion icon,
+one count and one action, **Throw potion**. Roll a fresh effect when the
+bottle shatters. Bottles have no hidden type to identify. Whatever happens
+to the first bottle tells you nothing about the two still in your pack.
+
+Describe what happens in the room. Try messages like these.
+
+> The room erupts in flames.
+>
+> The dead stand still.
+>
+> Your wounds close.
+>
+> Something stirs below.
+
+**A potion can change the dungeon itself.** On floor 8, you throw a
+bottle and get this message.
+
+> The bottle shatters. Nothing happens.
+
+The potion has quietly changed where the next grate leads. Give the
+first clue only when the player drops through it.
+
+> The fall lasts longer than usual.
+
+You land on floor 11. Or perhaps you land almost immediately and look
+up at the floor number. Somehow you're on floor 7.
+
+Leave the connection for the player to discover. No status icon while
+the effect is pending and no explanation when they land.
+
+### A pet for a prisoner
+
+Somewhere in the deeper passages, a giant pill bug scuttles up to you.
+
+> Something curls up at your feet.
+
+It's harmless. Pick it up and the little armored ball becomes its own
+inventory icon. You can carry one at a time, even across floors.
+
+Any prisoner will take any pill bug in place of gold for the item he's
+offering. There's no owner to track down. He's lonely, and he already
+has a name in mind.
+
+> I'll call him Barnaby.
+
 ## 3. Give each monster a different tactic
 
 Slimes already make the player choose whether to rush in before two of them
@@ -97,6 +149,15 @@ Keep this rule when adding [monster tactics](#3-give-each-monster-a-different-ta
 A thrown shard can draw a survivor's attention because the player has
 committed a turn and a blade notch to that fight. Other monsters still
 react to their own surroundings. See the [pursuit rules](README.md#enemy-pursuit).
+
+**Survival depends on anticipating danger.** A pack full of supplies
+should never guarantee a way out. At the doorway, do you spend a turn
+eating while you have room, or save the ration for later? Once a monster
+is next to you, trying to eat costs a turn. You keep the ration, recover
+no HP and give every nearby enemy a chance to act.
+
+Sometimes the thought that stays with you after a death should be
+*I should have eaten before I went in.*
 
 The December 2026 playtest confirmed the visual direction. The game felt a
 little easy to an experienced player who already knew the rules. How hard it
