@@ -1139,6 +1139,54 @@ end
 printh("OUBLIETTE PASS: floor and ceiling during turns, steps, shake and settle, fixed HUD")
 _init=nil _draw=nil _update60=nil
 '''
+hint_checks = r'''
+_init() fill_map()
+px=9 py=9 dir=1 state="play"
+for y=4,9 do set_cell(9,y,tiles.floor) end
+local free="no turn spent"
+function hints(text,cost)
+ cls() draw_hud()
+ memcpy(0xa000,0x6000,0x2000)
+ cls()
+ if text then
+  print(text,4,115,10)
+  print("x menu",100,115,10)
+  centered(cost or "1 turn / enemies act",122,6)
+ end
+ for i=114*64,0x1fff do
+  assert(peek(0xa000+i)==peek(0x6000+i),"hint pixels: "..tostr(text))
+ end
+end
+srand(7) local expected=rnd() srand(7)
+msg_t=1 hints()
+msg_t=0 state="dead" hints()
+state="actions" hints()
+state="play" hints("arrows move  z use","steps and turns let foes act")
+hp=10 hints("z drink potion")
+items={{x=9,y=8,t=1}} hints("up or z take item")
+items[1].t=7 hints("z inspect chest",free)
+items[1].y=9 hints("z inspect chest",free)
+local rat={x=9,y=8,hp=4}
+mons={rat} hints("up or z attack")
+notches=2 hints("z throw -1 notch","up melee / 1 turn each")
+set_cell(9,9,tiles.grate) hints("z inspect grate",free)
+set_cell(9,9,tiles.floor) items={}
+rat.y=5 hints("z throw -1 notch")
+rat.y=4 hints("z drink potion")
+rat.y=5 set_cell(9,7,tiles.wall) hints("z drink potion")
+set_cell(9,8,tiles.grate) hints("z inspect grate",free)
+set_cell(9,8,tiles.wall) prisoner={x=9,y=8} hints("z talk",free)
+assert(rnd()==expected and turns==0 and hp==10 and pots==1 and notches==2 and rat.hp==4,"preview acted")
+-- The warning covers unseen flanks and takes precedence over full HP.
+hp=maxhp rat.x=8 rat.y=9 open_actions()
+assert(action_list[2].hint=="can't eat near foes" and not action_list[2].free,"missing combat warning")
+rat.hp=0 open_actions()
+assert(action_list[2].hint=="hp full / keep food","dead foe blocks meal")
+hp-=1 open_actions()
+assert(action_list[2].hint=="1 food +1hp","meal exceeds missing HP")
+printh("OUBLIETTE PASS: idle hint pixels, action priority, costs, range, occlusion, RNG and Eat safety")
+_init=nil _draw=nil _update60=nil
+'''
 feedback_checks = r'''
 _init() srand(7) new_run()
 local original_rnd=rnd
@@ -1282,7 +1330,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

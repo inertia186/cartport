@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 7,439 of 8,192 tokens, leaving 753 free.
+the full cartridge uses 7,520 of 8,192 tokens, leaving 672 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 753 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 672 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 753
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 672
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -122,6 +122,11 @@ On 2026-12-21, [turn feedback](README.md#turn-feedback) spent 114 of the
 867 tokens available at `d5cda05`. Two full-cart measurements confirmed
 753 free. Replaying 48 saved Monkey Lives input sequences against the new
 cart matched all recorded fields except messages across 22,973 events.
+
+On 2026-12-21, [contextual hints](README.md#contextual-hints) spent 81 of
+the 753 tokens available at `7fd811d`. Two full-cart measurements confirmed
+672 free. Replaying 24 Monkey Lives recordings from that commit matched
+all 10,577 events, including messages.
 
 ## Recording a climb
 

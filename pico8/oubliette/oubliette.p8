@@ -405,19 +405,29 @@ function walk(step)
  motion_t,motion_x,motion_y=6,0,step*2
  local it=item_at(px,py)
  local result=it and take_item(it)
- inspect_grate(px,py)
+ if cell(px,py)==tiles.grate then inspect_grate() end
  tick(result)
 end
 
-function inspect_grate(x,y)
- if cell(x,y)==tiles.grate then
-  open_actions({grate=true})
-  return true
- end
+function inspect_grate()
+ open_actions({grate=true})
 end
 
-function use_z()
- if inspect_grate(px,py) then return end
+function throw_blade(target)
+ notches-=1
+ hit_monster(target,1)
+end
+
+function drink_potion()
+ pots-=1
+ hp=min(maxhp,hp+11)
+ tick("potion warms the blood")
+end
+
+-- Resolve without acting so the idle HUD follows the same priority as Z.
+function z_action()
+ local free="no turn spent"
+ if cell(px,py)==tiles.grate then return inspect_grate,nil,"z inspect grate",free end
 
  if notches>0 then
   for d=1,4 do
@@ -425,38 +435,33 @@ function use_z()
    if not open_cell(tx,ty) then break end
    local target=monster_at(tx,ty)
    if target then
-    notches-=1
-    hit_monster(target,1)
-    return
+    return throw_blade,target,"z throw -1 notch",d==1 and "up melee / 1 turn each"
    end
   end
  end
 
  local x,y=front(1)
- if prisoner_at(x,y) then open_actions(prisoner) return end
+ if prisoner_at(x,y) then return open_actions,prisoner,"z talk",free end
  local m=monster_at(x,y)
- if m then
-  hit_monster(m)
-  return
- end
+ if m then return hit_monster,m,"up or z attack" end
 
- if inspect_grate(x,y) then return end
+ if cell(x,y)==tiles.grate then return inspect_grate,nil,"z inspect grate",free end
 
  local it=item_at(px,py)
- if it and it.t==7 then open_actions(it) return end
+ if it and it.t==7 then return open_actions,it,"z inspect chest",free end
  it=item_at(x,y)
  if it and open_cell(x,y) then
-  if it.t==7 then open_actions(it) else walk(1) end
-  return
+  if it.t==7 then return open_actions,it,"z inspect chest",free end
+  return walk,1,"up or z take item"
  end
 
- if pots>0 and hp<maxhp then
-  pots-=1
-  hp=min(maxhp,hp+11)
-  tick("potion warms the blood")
- else
-  say("nothing answers")
- end
+ if pots>0 and hp<maxhp then return drink_potion,nil,"z drink potion" end
+ return nil,nil,"arrows move  z use","steps and turns let foes act"
+end
+
+function use_z()
+ local act,target=z_action()
+ if act then act(target) else say("nothing answers") end
 end
 
 function add_action(name,hint,run,free)
@@ -482,7 +487,10 @@ function open_actions(lock)
  else
   add_action("listen","locate nearby foes",listen_turn)
   if food>0 then
-   add_action("eat",hp==maxhp and "hp full / keep food" or "1 food +"..(2+lvl).."hp if safe",eat_food)
+   local hint=foe_adjacent() and "can't eat near foes"
+    or hp==maxhp and "hp full / keep food"
+    or "1 food +"..min(maxhp-hp,2+lvl).."hp"
+   add_action("eat",hint,eat_food)
   end
  end
  action_index,action_keys_held=1,true
@@ -493,14 +501,15 @@ function distance(m,x,y)
  return abs(m.x-x)+abs(m.y-y)
 end
 
+function foe_adjacent()
+ for m in all(mons) do
+  if m.hp>0 and distance(m,px,py)==1 then return true end
+ end
+end
+
 function eat_food()
  if food<=0 then say("no food") return end
- for m in all(mons) do
-  if m.hp>0 and distance(m,px,py)==1 then
-   tick("can't eat in combat",true)
-   return
-  end
- end
+ if foe_adjacent() then tick("can't eat in combat",true) return end
  if hp<maxhp then
   food-=1
   hp=min(maxhp,hp+2+lvl)
@@ -1182,9 +1191,10 @@ function draw_hud()
   print("shield -"..shield_loss,48,85,10)
  end
  if msg_t<=0 and state=="play" then
-  print("arrows move",5,118,6)
-  print("z use",60,118,10)
-  print("x menu",96,118,10)
+  local act,target,hint,cost=z_action()
+  print(hint,4,115,10)
+  print("x menu",100,115,10)
+  centered(cost or "1 turn / enemies act",122,6)
  end
 end
 

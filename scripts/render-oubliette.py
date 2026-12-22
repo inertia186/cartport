@@ -51,6 +51,11 @@ rnd=original_rnd
 '''
 scenes["shield-feedback"] = 'shield_t=45 shield_loss=2 msg="slime flanks -4"'
 scenes["controls"] = 'msg_t=0'
+scenes["hint-melee"] = scenes["rat"] + ' msg_t=0'
+scenes["hint-throw"] = scenes["hint-melee"] + ' notches=2'
+scenes["hint-grate"] = 'set_cell(5,9,tiles.grate) msg_t=0'
+scenes["hint-potion"] = 'hp=16 msg_t=0'
+scenes["hint-eat"] = bat_flank + 'rnd=original_rnd msg_t=0 open_actions() action_index=2'
 scenes["adjacent-wall"] = "set_cell(5,9,tiles.wall)"
 scenes["wall-one-step-away"] = "set_cell(5,8,tiles.wall)"
 scenes["passage-beside-player"] = "set_cell(4,10,tiles.floor)"
