@@ -8,14 +8,15 @@ btnp=function(n) return pressed&(1<<n)!=0 end
 -- Keep a relative map from the entrance. The outer rays show openings
 -- and doors beside us. Look straight ahead only as far as the first foe or wall.
 local delta={-32,1,32,-1}
-local known,visited,here,level,shop
+local shopping=policy=="shopper" or policy=="veteran"
+local known,visited,here,level,shop,exitpos
 local function observe()
  if level!=floor_n then
-  level,known,visited,here,shop=floor_n,{},{},0,nil
+  level,known,visited,here,shop,exitpos=floor_n,{},{},0,nil,nil
  end
  visited[here]=true
  local door
- local looking=policy=="shopper" and not shop
+ local looking=shopping and not shop
  for side=-1,1 do
   local x,y=front(side==0 and 1 or 0,side)
   known[here+delta[(dir-1+side)%4+1]]=open_cell(x,y)
@@ -34,15 +35,21 @@ local function observe()
  end
  if enemy==1 then return enemy end
  local x,y=front(1)
+ local grate=cell(x,y)==tiles.grate
+ if grate and policy=="veteran" and floor_n<=3 then
+  exitpos=here+delta[dir]
+  grate=false
+ end
  local item=item_at(x,y)
  local pickup=item and (item.t!=7 or not visited[here+delta[dir]])
- return enemy,cell(x,y)==tiles.grate,pickup,door
+ return enemy,grate,pickup,door
 end
 
 -- Use visited paths to return to a shop. Otherwise seek the nearest unvisited
 -- square. A turn changes the view, so plan again before stepping.
 local function explore(target)
  local queue,first={here},{[here]=0}
+ local fallback=right
  local i=1
  while queue[i] do
   local pos=queue[i]
@@ -51,22 +58,25 @@ local function explore(target)
    local next=pos+delta[(dir-1+offset)%4+1]
    if known[next] and not first[next] and (not target or visited[next]) then
     local turn=pos==here and offset or first[pos]
-    if next==target or not visited[next] then
-     if turn==0 then return up end
-     return turn==3 and left or right
-    end
     first[next]=turn
-    add(queue,next)
+    if next==target or not visited[next] then
+     local step=turn==0 and up or turn==3 and left or right
+     if next!=exitpos then return step end
+     -- Save the shortest route to the grate until no other opening remains.
+     fallback=step
+    else
+     add(queue,next)
+    end
    end
   end
  end
- return right
+ return fallback
 end
 
 local throwing=false
 local function menu()
  local entry=action_list[action_index].n
- if policy=="shopper" and action_lock and action_lock.trader then
+ if shopping and action_lock and action_lock.trader then
   -- Learn the offer only after opening the menu. This policy never throws potions.
   shop={pos=here,facing=dir}
   if entry=="leave" or entry=="buy potion" then return xmenu end
@@ -78,7 +88,7 @@ local function menu()
  if entry=="eat" or entry=="potion" or entry=="break the lock" then return z end
  if entry=="use a key" then
   if action_lock.grate then return keys>0 and z or down end
-  local spend_last=policy=="greedy" or policy=="shopper"
+  local spend_last=policy=="greedy" or shopping
   return (keys>1 or keys==1 and spend_last) and z or xmenu
  end
  return xmenu

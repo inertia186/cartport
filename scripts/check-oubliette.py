@@ -1783,6 +1783,32 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     assert int(menu[11]) == offer["wallet"] == int(after[11])+offer["price"]
     assert int(after[12]) == int(menu[12])+1
     assert policies["shopper"]["runs"][0]["items_bought"] == {"ration": 1}
+    # Veteran turns away at Shopper's first grate, explores new squares, then returns.
+    preparation = json.loads((directory / "veteran.json").read_text())
+    assert (preparation["left_policy"], preparation["right_policy"]) == ("shopper", "veteran")
+    pair, = preparation["pairs"]
+    i = pair["first_input"]
+    veteran = json.loads((directory / "veteran-1.json").read_text())
+    assert i and i == pair["first_event"] and shopper["inputs"][i-1] == 4
+    assert veteran["inputs"][i-1] in (1, 2)
+    assert shopper["events"][i].startswith("actions 1 ") and shopper["events"][i+1].startswith("play 2 ")
+    grate = shopper["events"][i].split()[3:5]
+    rows = [e.split() for e in veteran["events"]]
+    descent = next(j for j, row in enumerate(rows) if row[1] == "2")
+    assert rows[descent-1][3:5] == grate
+    visited = {tuple(row[3:5]) for row in rows[:i]}
+    assert any(tuple(row[3:5]) not in visited and row[3:5] != grate for row in rows[i:descent])
+    # On seed 28 the same approach faces a grate on F3 and F4. Only F3 defers it.
+    deep = Path(tmp) / "deep"
+    subprocess.run([*runner, "--mode", "veteran-pair", "--first-seed", "28", "--limit", "930",
+                    "--output", deep], check=True, timeout=60)
+    pair, = json.loads((deep / "comparison.json").read_text())["pairs"]
+    assert pair["right"]["visited_floors"] == [1, 2, 3, 4, 5]
+    rows = [e.split() for e in json.loads((deep / "veteran-28.json").read_text())["events"]]
+    for floor in ("3", "4"):
+        seen = next(j for j, row in enumerate(rows) if row[1] == floor and row[3:6] == ["16", "8", "3"])
+        stepped = next(j for j, row in enumerate(rows) if row[1] == floor and row[3:5] == ["16", "9"])
+        assert rows[stepped][0] == "actions" and (stepped == seen+1) == (floor == "4")
     # Seed 8 leaves with 12 gold, then returns with exactly 30 for the same notch.
     returning = Path(tmp) / "returning"
     subprocess.run([*runner, "--mode", "shop-pair", "--first-seed", "8", "--limit", "200",
@@ -1825,4 +1851,4 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     sample.write_text(json.dumps(record))
     result = subprocess.run([*runner, "--replay", sample], capture_output=True, text=True, timeout=75)
     assert result.returncode and "Replay diverged at input 1" in result.stderr, result.stderr
-    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potions, paired keys, shopping and replay drift")
+    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potions, paired keys, shopping, Veteran exploration and replay drift")

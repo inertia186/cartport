@@ -240,14 +240,15 @@ carts](../../scripts/pico8_check_cart.py). It costs no shipping cart tokens.
 | Survival Monkey | Also turn toward threats after losing HP and manage healing. | How often each potion rule gets the player farther. |
 | Greedy Monkey | Play like Survival's `between` policy and spend even the last key on a chest. | Whether chest rewards cover the cost of forcing grates. |
 | Shopper Monkey | Play like Greedy, seek visible prisoner doors and return for supplies after saving up. | Which offers are affordable and what a detour costs. |
+| Veteran Monkey | Play like Shopper, but finish exploring F1–3 before taking the grate. | Whether extra experience and supplies justify the risk of staying longer. |
 
 The [test fixture](../../scripts/monkey-lives.lua) approximates what a
 player can see. It reads nearby openings, the tile ahead, and the first foe
 up to four tiles down a clear hall. It tracks steps and headings from the
 entrance. It has no route to the grate in advance. The explorers bump
 enemies to save blade notches. Curious and Survival reserve one key for
-the grate. Greedy and Shopper open every chest they reach with a key.
-Without a key all four leave chests locked and try to break grate locks.
+the grate. Greedy, Shopper and Veteran open every chest they reach with a key.
+Without a key the explorers leave chests locked and try to break grate locks.
 
 Shopper notices a door beside it or up to four tiles straight ahead.
 A wall or enemy blocks the search. It learns the item and price by
@@ -255,6 +256,12 @@ opening the menu. It buys rations, shields, blade notches and iron keys.
 It passes up potions because it follows Greedy's food-only healing rule.
 If short on gold, it leaves and tries to retrace visited squares once it
 can pay. It forgets the offer when it changes floors.
+
+Veteran shares Shopper's combat, food, key and trade decisions. On F1–3
+it remembers the grate when it sees it one square ahead. It looks for
+other unvisited squares reachable along known paths, then takes the
+shortest known route back to the grate. Each new floor clears that
+memory. From F4 onward it takes the grate as Shopper would.
 
 Both Survival policies try to eat at or below 70% HP when no enemy is in
 sight ahead, HP did not fall on the last input and no grate or pickup
@@ -280,11 +287,14 @@ python3 -B scripts/monkey-lives.py --mode paired --seeds 32 --output /tmp/keys
 # Keep Greedy's key and healing rules. Let only Shopper trade.
 python3 -B scripts/monkey-lives.py --mode shop-pair --seeds 32 --output /tmp/shops
 
+# Compare Shopper and Veteran with the same shopping and combat rules.
+python3 -B scripts/monkey-lives.py --mode veteran-pair --seeds 200 --output /tmp/veterans
+
 # Compare saved policies, even across revisions. Both directories must exist.
 python3 -B scripts/monkey-lives.py --compare /tmp/keys between /tmp/keys greedy
 ```
 
-Use `--mode monkey|curious|survival|greedy|shopper`, `--healing between|early` and
+Use `--mode monkey|curious|survival|greedy|shopper|veteran`, `--healing between|early` and
 `--first-seed` to narrow a run. Each recording includes the cart's SHA-256,
 seed, exact inputs and observed events. A fixed Z press starts the game.
 Each subsequent byte stores six button bits and two bits for extra held
@@ -310,9 +320,10 @@ counts offers affordable at first inspection, purchases, purchases after
 saving up, gold spent and items bought. Older tapes still replay without
 trade data.
 
-`--mode paired` and `--mode shop-pair` each write `comparison.json`.
-The default batch keeps the last-key comparison there and writes the
-Greedy versus Shopper comparison to `shopping.json`.
+`--mode paired`, `--mode shop-pair` and `--mode veteran-pair` each write
+`comparison.json`. The default batch keeps the last-key comparison there,
+writes Greedy versus Shopper to `shopping.json` and writes Shopper versus
+Veteran to `veteran.json`.
 Each pair shows both outcomes, the change in deepest
 floor reached (right minus left), and the first differing input and event.
 The title tap produces event 0. Input 1 produces event 1. A null index
@@ -438,6 +449,24 @@ Shopper went deeper on four seeds, tied on 20 and fell short on eight.
 On two of those eight it never bought anything. Turning to inspect a
 door or doubling back can change the fight. Neither monkey reached F7,
 so this sample leaves the F8 gold supply an open question.
+
+**Veteran playtest, 2026-12-22.** On the cart at `d692c27`, Shopper and
+Veteran played seeds 1–200 with a 2,048-input limit. All 400 runs ended
+in death and replayed exactly. Veteran went deeper on 76 seeds, tied on
+75 and fell short on 49. The median final floor rose from F3 to F4.
+
+| Strategy | Reached F4 | F5 | F6 | F7 | F8 | Deepest | Purchases |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shopper | 96 | 42 | 18 | 8 | 2 | F9 | 107 |
+| Veteran | 106 | 75 | 42 | 15 | 4 | F8 | 237 |
+
+The F6 gain held outside the original 32 pilot seeds. On seeds 33–200,
+34 Veterans reached F6 and 17 Shoppers did. More exploration also gave
+Veteran more chances to shop. It inspected 448 offers and spent 5,225
+gold across all runs. Shopper inspected 255 and spent 2,240.
+
+The six F8 arrivals carried 63–159 gold. None inspected a prisoner offer
+on F8, so this sample still leaves spending at that depth untested.
 
 **Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
 before setting a balance target. Keep difficulty unchanged for now. Future

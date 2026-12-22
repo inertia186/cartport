@@ -138,9 +138,9 @@ def report(policy, results):
     print(f"{policy}  {n} verified runs, {sum(r['inputs'] for r in results)} inputs, "
           f"{deaths.total()} deaths, {n-deaths.total()} at limit, deepest floor {deepest}")
     print("  Reached  " + "  ".join(f"F{f} {reached[f]}/{n} ({reached[f]/n:.1%})"
-                                    for f in (2, 6, 15, 25)), flush=True)
+                                    for f in (2, 6, 8, 15, 25)), flush=True)
     offers, affordable, bought, later, spent = (sum(r[k] for r in results) for k in SHOPPING)
-    if offers or policy == "shopper":
+    if offers or policy in ("shopper", "veteran"):
         print(f"  Offers {offers}, affordable on first visit {affordable}, "
               f"purchases {bought} ({later} after saving), gold spent {spent}", flush=True)
     return dict(reached=reached, percent={f: 100 * count / n for f, count in reached.items()},
@@ -218,8 +218,9 @@ def main():
     action.add_argument("--compare", nargs=4, metavar=("LEFT_DIR", "LEFT_POLICY", "RIGHT_DIR", "RIGHT_POLICY"),
                         help="compare two saved batches without running PICO-8")
     action.add_argument("--mode", choices=("monkey", "curious", "survival", "greedy", "shopper",
-                                           "paired", "shop-pair", "all"), default="all",
-                        help="paired tests between vs greedy, shop-pair tests greedy vs shopper")
+                                           "veteran", "paired", "shop-pair", "veteran-pair", "all"),
+                        default="all", help="paired tests between vs greedy, shop-pair tests greedy "
+                        "vs shopper, veteran-pair tests shopper vs veteran")
     parser.add_argument("--healing", choices=("between", "early", "both"), default="both",
                         help="Survival Monkey's potion rule")
     parser.add_argument("--first-seed", type=int, default=1)
@@ -269,8 +270,10 @@ def main():
         policies.append("between")
     if args.mode in ("all", "greedy", "paired", "shop-pair"):
         policies.append("greedy")
-    if args.mode in ("all", "shopper", "shop-pair"):
+    if args.mode in ("all", "shopper", "shop-pair", "veteran-pair"):
         policies.append("shopper")
+    if args.mode in ("all", "veteran", "veteran-pair"):
+        policies.append("veteran")
     summary = dict(cart_sha256=CART_ID, limit=args.limit, policies={})
     for policy in policies:
         results = []
@@ -285,13 +288,13 @@ def main():
                 raise SystemExit(f"{dest}: {exc}") from exc
         summary["policies"][policy] = report(policy, results)
         (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    if "between" in policies and "greedy" in policies:
-        comparison = compare(output, "between", output, "greedy")
-        (output / "comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
-    if "greedy" in policies and "shopper" in policies:
-        comparison = compare(output, "greedy", output, "shopper")
-        name = "shopping.json" if args.mode == "all" else "comparison.json"
-        (output / name).write_text(json.dumps(comparison, indent=2) + "\n")
+    for left, right, name in (("between", "greedy", "comparison.json"),
+                              ("greedy", "shopper", "shopping.json"),
+                              ("shopper", "veteran", "veteran.json")):
+        if left in policies and right in policies:
+            comparison = compare(output, left, output, right)
+            target = output / (name if args.mode == "all" else "comparison.json")
+            target.write_text(json.dumps(comparison, indent=2) + "\n")
 
 
 if __name__ == "__main__":
