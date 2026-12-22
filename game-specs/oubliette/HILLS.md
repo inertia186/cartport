@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 8,130 of 8,192 tokens, leaving 62 free.
+the full cartridge uses 8,142 of 8,192 tokens, leaving 50 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 62 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 50 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 62
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 50
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -153,6 +153,12 @@ two seeds, four theme and heading pairs, monster poses and assertions.
 On 2026-12-21, [wall sounds](README.md#wall-sounds) spent two of the 64
 tokens available at `2af261f` to select a knock by floor theme. Two full-cart
 measurements confirmed 62 free. The waveforms and knocks use eight SFX slots.
+
+On 2026-12-21, [combat sounds](README.md#combat-sounds) spent 12 of the 62
+tokens available at `1a0680d`. Two full-cart measurements confirmed 50 free.
+The renderer test cart exceeded its limit by nine tokens. Sharing the
+expected random value for seed 99 and using the atlas byte addresses
+directly kept all its scenes and assertions.
 
 ## Recording a climb
 

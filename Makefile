@@ -29,10 +29,10 @@ run: check-pico8 check-cart
 	"$(PICO8_BIN)" -run "$(CART_FILE)"
 
 ifeq ($(CART),oubliette)
-.PHONY: check-wall-audio
-export-png export-html: check-wall-audio
-check-wall-audio: check-cart
-	python3 -B scripts/oubliette-wall-audio.py --check
+.PHONY: check-oubliette-audio
+export-png export-html: check-oubliette-audio
+check-oubliette-audio: check-cart
+	python3 -B scripts/oubliette-audio.py --check
 endif
 
 export-png: check-pico8 check-cart

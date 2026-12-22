@@ -267,14 +267,33 @@ bump sound, still used for damage. Then each wall sounds twice in floor
 order, crypt, moss, brick and pit. A bump still costs no turn or HP.
 
 Each 32×32 wall supplies one cycle of its waveform. The
-[generator](../../scripts/oubliette-wall-audio.py) reads 4×4 patches from left
+[generator](../../scripts/oubliette-audio.py) reads 4×4 patches from left
 to right, top to bottom, and converts their brightness into 64 signed samples.
 It centers and smooths the loop and sets its volume. SFX 4–7 hold the four
 waveforms. SFX 8–11 play them at different pitches with a short attack and
 decay. The game only selects the sound.
 
-After editing wall art, run `python3 scripts/oubliette-wall-audio.py` from
-the repo root. The native checks and both Make exports check for stale audio.
+### Combat sounds
+
+The [PICO-8 recording](audio/combat.wav) opens with two melee strikes, two
+thrown shards and two fire potions. Next comes damage alone, damage with
+shield loss, then a melee exchange that costs a shield point. The last two
+turns include a level-up, first from melee and then from fire.
+
+Each 8×8 inventory icon supplies 64 samples, one per pixel. The sword gives
+melee its low impact and a thrown shard its higher whistle. The potion
+provides the glass sound before the rush of fire. Other potion outcomes
+keep their existing silence. The shield rings twice when defense drops,
+once per turn even if several attackers break through.
+
+SFX 0, 2 and 3 hold the sword, shield and potion waveforms. SFX 12–15 play
+melee, shard, fire and shield loss. Attacks, damage (SFX 1), shield loss
+and level-up (SFX 16) each have their own channel. The shield follows the
+impact and the level-up chime starts about a fifth of a second later.
+These delays are part of the sounds and never hold up input.
+
+After editing wall art or these icons, run `python3 scripts/oubliette-audio.py`
+from the repo root. The native checks and both Make exports check for stale audio.
 
 ### Crypt visual slice (2026-11-21, visuals approved; gameplay integrated)
 
