@@ -259,6 +259,23 @@ the new surfaces. To regenerate the current views, run
 python3 scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/floor-themes --scenes crypt moss brick pit wide-room moss-grate-near brick-prisoner-middle pit-wraith
 ```
 
+### Wall sounds
+
+Walking forward or backing into stone plays a short knock for the current
+floor. The [native PICO-8 recording](audio/wall-bumps.wav) starts with the old
+bump sound, still used for damage. Then each wall sounds twice in floor
+order, crypt, moss, brick and pit. A bump still costs no turn or HP.
+
+Each 32×32 wall supplies one cycle of its waveform. The
+[generator](../../scripts/oubliette-wall-audio.py) reads 4×4 patches from left
+to right, top to bottom, and converts their brightness into 64 signed samples.
+It centers and smooths the loop and sets its volume. SFX 4–7 hold the four
+waveforms. SFX 8–11 play them at different pitches with a short attack and
+decay. The game only selects the sound.
+
+After editing wall art, run `python3 scripts/oubliette-wall-audio.py` from
+the repo root. The native checks and both Make exports check for stale audio.
+
 ### Crypt visual slice (2026-11-21, visuals approved; gameplay integrated)
 
 The first slice follows the agreed direction: improve readability in an oppressive,

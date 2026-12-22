@@ -1562,6 +1562,34 @@ assert(state=="play" and not reply and msg=="you land below an open shaft.","sta
 printh("OUBLIETTE PASS: two feedback rows, Eat, level-up, pickups, purchases, lock, merge, expiry and restart")
 _init=nil _draw=nil _update60=nil
 '''
+wall_audio_checks = r'''
+_init()
+fill_map() px=8 py=8 dir=1
+set_cell(px,py,tiles.floor)
+local sound,health=nil,hp
+sfx=function(n) sound=n end
+for t=1,4 do
+ theme=t
+ local wave=0x3200+68*(3+t)
+ assert(peek(wave+66)==128 and peek(wave+65)==1,"wall waveform flags")
+ local note=peek2(wave+68*4)
+ assert(note&0x81c0==0x8000+(3+t)*64,"knock uses wrong waveform")
+ for step=-1,1,2 do
+  sound=nil
+  walk(step)
+  assert(sound==7+t and msg=="stone refuses you","wrong wall sound")
+  assert(turns==0 and hp==health and px==8 and py==8,"wall collision spent a turn or health")
+ end
+end
+sound=nil
+prisoner={x=8,y=7,trader=true,name="potion",price=18}
+walk(1)
+assert(state=="actions" and not sound,"prisoner door played a knock")
+take_hit({x=8,y=7,t=1,atk=2})
+assert(sound==1,"damage lost its own cue")
+printh("OUBLIETTE PASS: four wall instruments, forward/back bumps, prisoner door and damage cue")
+_init=nil _draw=nil _update60=nil
+'''
 effects_checks = r'''
 _init() srand(7) new_run()
 fill_map() px=9 py=9 dir=1
@@ -1600,8 +1628,9 @@ btnp=old_btnp btn=old_btn
 printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous hit/hurt, equipment-loss persistence, expiry/restart")
 _init=nil _draw=nil _update60=nil
 '''
+subprocess.run([sys.executable, "-B", root / "scripts/oubliette-wall-audio.py", "--check"], check=True)
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("potions", potion_checks), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("wall_audio", wall_audio_checks), ("potions", potion_checks), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

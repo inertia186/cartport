@@ -28,6 +28,13 @@ help:
 run: check-pico8 check-cart
 	"$(PICO8_BIN)" -run "$(CART_FILE)"
 
+ifeq ($(CART),oubliette)
+.PHONY: check-wall-audio
+export-png export-html: check-wall-audio
+check-wall-audio: check-cart
+	python3 -B scripts/oubliette-wall-audio.py --check
+endif
+
 export-png: check-pico8 check-cart
 	mkdir -p "$(EXPORT_ROOT)"
 	"$(PICO8_BIN)" "$(CART_FILE)" -export "$(EXPORT_STEM).p8.png"
