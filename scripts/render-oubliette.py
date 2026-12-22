@@ -35,6 +35,20 @@ scenes["junction"] = "set_cell(4,9,tiles.floor) set_cell(6,8,tiles.floor)"
 scenes["walk-feedback"] = "walk(1)"
 scenes["turn-feedback"] = "turn_right()"
 scenes["hit-feedback"] = 'mons={{x=5,y=9,t=1,hp=100,mhp=100,atk=2,wake=0}} hit_monster(mons[1],1)'
+bat_flank = '''
+set_cell(4,10,tiles.floor)
+hp=16
+mons={{x=4,y=10,t=3,hp=6,mhp=6,atk=2,wake=0}}
+local original_rnd=rnd
+rnd=function(n) return n and 1 or .99 end
+'''
+scenes["eat-flanked"] = bat_flank + 'eat_food() rnd=original_rnd'
+scenes["level-flanked"] = bat_flank + '''
+xp=6
+add(mons,{x=5,y=9,t=2,hp=1,mhp=7,atk=2,wake=0})
+walk(1)
+rnd=original_rnd
+'''
 scenes["shield-feedback"] = 'shield_t=45 shield_loss=2 msg="slime flanks -4"'
 scenes["controls"] = 'msg_t=0'
 scenes["adjacent-wall"] = "set_cell(5,9,tiles.wall)"

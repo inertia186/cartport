@@ -17,7 +17,7 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - Z: inspect the grate underfoot; otherwise throw one blade notch at the first enemy straight ahead within four tiles. Walls stop targeting. Without notches, attack an adjacent enemy. When no attack occurs, inspect a grate in front or a chest underfoot/in front, pick up another item in front, or use a potion.
 - **X then Z** listens. **X, Down, Z** eats if you have food. X always opens the menu with Listen selected. Up/down changes the selection, Z confirms, and X cancels. Only confirming costs a turn. Movement and attacks pause while the menu is open.
 - Eat appears when you have food. It consumes one ration and heals up to `2 + level` HP when safe. At full health, it keeps the ration. An adjacent living enemy prevents eating; the turn is spent and enemies act, but no ration is consumed.
-- Listen is always available. It costs one turn and leaves your food intact. Before enemies act, you hear the nearest living creature up to six tiles away along a straight, open passage. Walls and corners block the clue. Equal distances favor right, behind, left, then ahead. If nothing is in earshot, the message reads "silence." An attack, a nearby slime merge, or death can replace the clue.
+- Listen is always available. It costs one turn and leaves your food intact. Before enemies act, you hear the nearest living creature up to six tiles away along a straight, open passage. Walls and corners block the clue. Equal distances favor right, behind, left, then ahead. If nothing is in earshot, the message reads "silence." The clue stays visible above the enemy response.
 - Listen uses text. Rats scratch, slimes make wet slaps, bats beat their wings, skeletons rattle, goblins scuff their boots, and wraiths whisper. Directions are relative to your current heading.
 - Reaching a chest opens a prompt with **Use a key**, **Break the lock**, and **Leave**, using the same up/down, Z, and X controls. Arrival costs the normal movement turn; inspecting with Z, navigating, leaving, and canceling are free. Leaving keeps the chest available to inspect again.
 - Use a key consumes one key and opens the chest, spending one turn. With no keys, the option explains that and spends nothing. Break the lock has a 10% base success chance plus 5 percentage points per held blade notch, capped at 75%, and never consumes a key. Each attempt independently has a 25% chance to break one held notch, whether the lock opens or holds; success uses the notch count before that loss. With zero notches, attempts retain the 10% chance and cannot lose a notch. The menu shows the current odds, and losses add `notch -1` to the result message. Every attempt, successful or failed, gives enemies one turn. Failure keeps the prompt open for another choice if the player survives; success gives the usual chest loot and closes it.
@@ -26,6 +26,26 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - Dying on an Eat or Listen turn unlocks the joke death-screen achievement **Rest in Pieces**. Surviving that action and dying on a later turn does not count.
 - An adjacent enemy outside the cell you face deals +1 damage after defense, including side and rear attacks. The message says "flanks" when this bonus applies. Turning toward an enemy protects you from that enemy's bonus on the ensuing enemy turn.
 - Each enemy hit can break one shield point after defense protects against that hit: rat 5%, bat 10%, skeleton 20%, goblin 30%, wraith 40%. Each attack-strength point above the species base adds 5 percentage points; elites add 10, capped at 75%. Slimes always have 0% chance, including merged and elite slimes. Breakage applies to the displayed defense total, including level-up bonuses, and the hit message adds `shield -1`. Each attacker rolls separately; defense cannot fall below zero.
+
+## Turn feedback
+
+The upper message line shows what your action did. A kill that earns a
+level shows both results together. The lower line marks the enemy response
+with a red `!`. One attacker shows its name, hit or flank, and damage.
+Several attackers show their count and combined damage. Damage takes
+priority over a slime merge. Shield loss appears alongside the hit and on
+the shield badge. Both lines expire together.
+
+See the native captures for [Eat in combat](visual-proof/turn-feedback/eat-flanked.png),
+[a kill and level-up](visual-proof/turn-feedback/level-flanked.png),
+[a shield purchase](visual-proof/turn-feedback/shield-purchase.png) and
+[a failed lock attempt](visual-proof/turn-feedback/lock-shield-loss.png).
+Regenerate them from the Cartport root with
+
+```sh
+python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/turn-feedback \
+  --scenes eat-flanked level-flanked shield-purchase lock-shield-loss
+```
 
 ## Glow-up build
 

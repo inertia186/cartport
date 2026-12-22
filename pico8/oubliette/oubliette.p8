@@ -62,7 +62,7 @@ function _init()
  memset(0x5f71,255,10)
  poke(0x5f7b,15)
  state="title"
- msg,msg_t,view_dirty="z enters the oubliette",999,true
+ msg,reply,msg_t,view_dirty="z enters the oubliette",nil,999,true
 end
 
 function _update60()
@@ -150,7 +150,7 @@ function new_run()
  say("you land below an open shaft.")
 end
 
-function new_floor()
+function new_floor(response)
  theme=(floor_n-1)%#themes+1
  -- Preserve the first RNG draw used by existing floor seeds.
  rnd(9000)
@@ -167,7 +167,7 @@ function new_floor()
  for i=1,4 do
   if open_cell(px+dirs[i][1],py+dirs[i][2]) then dir=i break end
  end
- say("floor "..floor_n..": "..themes[theme])
+ say("floor "..floor_n..": "..themes[theme],response)
 end
 
 function id(x,y)
@@ -321,8 +321,7 @@ function buy_prisoner_item()
  end
  gold-=action_lock.price
  action_lock.sold=true
- take_item(action_lock)
- tick()
+ tick(take_item(action_lock))
 end
 
 function place_grate()
@@ -405,9 +404,9 @@ function walk(step)
  px,py=nx,ny
  motion_t,motion_x,motion_y=6,0,step*2
  local it=item_at(px,py)
- if it then take_item(it) end
+ local result=it and take_item(it)
  inspect_grate(px,py)
- tick()
+ tick(result)
 end
 
 function inspect_grate(x,y)
@@ -535,14 +534,15 @@ end
 function tick(t,resting)
  local armor=def
  turns+=1
- if t then say(t) end
- monsters_act()
+ -- Only pair results from this turn. Quiet steps can leave the HUD alone.
+ local response=monsters_act()
  if def<armor then shield_loss,shield_t=armor-def,45 end
  if hp<=0 then
   hp,state=0,"dead"
   rest_death=resting==true
-  say("you fall on floor "..floor_n)
+  t=t or "you fall on floor "..floor_n
  end
+ if t or response then say(t or "",response) end
 end
 
 function front(n,side)
@@ -567,18 +567,20 @@ function item_at(x,y)
 end
 
 function take_item(it)
- if it.t==1 then pots+=1 say("potion")
- elseif it.t==2 then keys+=1 say("iron key")
+ local label
+ if it.t==1 then pots+=1 label="potion"
+ elseif it.t==2 then keys+=1 label="iron key"
  elseif it.t==3 then
   local g=5+flr(rnd(12))
   gold+=g
-  say(g.." gold")
- elseif it.t==4 then notches+=1 say("blade notches +1")
- elseif it.t==5 then def+=1 say("shield +1")
- elseif it.t==6 then food+=1 say("ration")
+  label=g.." gold"
+ elseif it.t==4 then notches+=1 label="blade notches +1"
+ elseif it.t==5 then def+=1 label="shield +1"
+ elseif it.t==6 then food+=1 label="ration"
  elseif it.t==7 then open_actions(it) return
  end
  del(items,it)
+ return label
 end
 
 function use_lock_key()
@@ -612,7 +614,7 @@ function break_lock()
    state="actions"
   end
  end
- if broken then say(msg.." / notch -1") end
+ if broken then say(msg.." / notch -1",reply) end
 end
 
 function open_lock()
@@ -622,7 +624,7 @@ function open_lock()
    floor_n+=1
    hp=min(maxhp,hp+4)
    state="play"
-   new_floor()
+   new_floor(reply)
   end
  else
   open_chest(action_lock)
@@ -635,14 +637,14 @@ function open_chest(it)
  if rnd()<.45 then pots+=1
  elseif rnd()<.7 then notches+=1
  else def+=1 end
- say("chest: "..g.." gold")
  del(items,it)
- tick()
+ tick("chest: "..g.." gold")
 end
 
 function hit_monster(m,thrown_damage)
  hit_t=10
  local species=mon_db[m.t]
+ local result
  local dmg=thrown_damage or max(1,atk+notches+flr(rnd(4))-1-(m.elite and 1 or 0))
  m.hp-=dmg
  shake=3
@@ -651,14 +653,16 @@ function hit_monster(m,thrown_damage)
   local mass=m.mass or 1
   xp+=(species.xp+floor_n)*mass
   gold+=(flr(rnd(4))+m.t)*mass
-  say(species.n.." undone")
+  result=species.n.." undone"
   if rnd()<.14 then add(items,{x=m.x,y=m.y,t=1}) end
+  local before=lvl
   level_check()
+  if lvl>before then result..=" / level "..lvl end
  else
   m.wake=60
-  say((thrown_damage and "throw " or "hit ")..species.n.." -"..dmg)
+  result=(thrown_damage and "throw " or "hit ")..species.n.." -"..dmg
  end
- tick()
+ tick(result)
 end
 
 function level_check()
@@ -669,32 +673,28 @@ function level_check()
   hp=maxhp
   atk+=1
   if lvl%2==0 then def+=1 end
-  say("level "..lvl)
   sfx(2)
  end
 end
 
 function monsters_act()
  local acted={}
+ local hits,damage,armor=0,0,def
+ local response
  for m in all(mons) do
   if m.hp>0 and not acted[m] then
    acted[m]=true
-   if not (m.t==2 and combine_slime(m,acted)) then
+   if m.t==2 and combine_slime(m,acted) then
+    if hits==0 and distance(m,px,py)<=4 and has_line(m.x,m.y,px,py) then
+     response="slimes combine x"..m.mass
+    end
+   else
     local d=distance(m,px,py)
     if d==1 then
-     local species=mon_db[m.t]
-     local fx,fy=front(1)
-     local exposed=m.x!=fx or m.y!=fy
-     local dmg=max(1,m.atk-def+flr(rnd(3))-1)
-     if exposed then dmg+=1 end
-     hp-=dmg
-     hurt_t,shake=10,5
-     say(species.n..(exposed and " flanks -" or " hits -")..dmg)
-     if def>0 and m.t!=2 and rnd()<min(.75,species.breakage+max(0,m.atk-species.a)*.05+(m.elite and .10 or 0)) then
-      def-=1
-      say(msg.." / shield -1")
-     end
-     sfx(1)
+     local dmg
+     dmg,response=take_hit(m)
+     hits+=1
+     damage+=dmg
     elseif d<7 and has_line(m.x,m.y,px,py) then
      m.wake=70
      hunt(m)
@@ -705,6 +705,24 @@ function monsters_act()
    if m.wake>0 then m.wake-=1 end
   end
  end
+ if hits>1 then response=hits.." foes hit -"..damage end
+ if def<armor then response..=" / shield -"..(armor-def) end
+ return response
+end
+
+function take_hit(m)
+ local species=mon_db[m.t]
+ local fx,fy=front(1)
+ local exposed=m.x!=fx or m.y!=fy
+ local dmg=max(1,m.atk-def+flr(rnd(3))-1)
+ if exposed then dmg+=1 end
+ hp-=dmg
+ hurt_t,shake=10,5
+ if def>0 and m.t!=2 and rnd()<min(.75,species.breakage+max(0,m.atk-species.a)*.05+(m.elite and .10 or 0)) then
+  def-=1
+ end
+ sfx(1)
+ return dmg,species.n..(exposed and " flanks -" or " hits -")..dmg
 end
 
 function combine_slime(m,acted)
@@ -718,9 +736,6 @@ function combine_slime(m,acted)
    m.wake=max(m.wake,other.wake)
    other.hp=0
    acted[other]=true
-   if distance(m,px,py)<=4 and has_line(m.x,m.y,px,py) then
-    say("slimes combine x"..m.mass)
-   end
    return true
   end
  end
@@ -755,8 +770,8 @@ function move_mon(m,x,y)
  end
 end
 
-function say(t)
- msg,msg_t,view_dirty=t,90,true
+function say(t,response)
+ msg,reply,msg_t,view_dirty=t,response,90,true
 end
 
 function clip_view()
@@ -1207,6 +1222,15 @@ end
 
 function draw_msg()
  if msg_t>0 then
+  if reply then
+   if msg!="" then
+    print(">",2,115,9)
+    print(msg,8,115,7)
+   end
+   print("!",2,122,8)
+   print(reply,8,122,15)
+   return
+  end
   local text=""
   local y=115
   print(">",2,y,9)

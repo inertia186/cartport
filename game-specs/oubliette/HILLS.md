@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 7,325 of 8,192 tokens, leaving 867 free.
+the full cartridge uses 7,439 of 8,192 tokens, leaving 753 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 867 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 753 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 867
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 753
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -117,6 +117,11 @@ available at `fc63126`. Two full-cart measurements confirmed 867 free.
 All 256 settled views matched the previous framebuffer and palette bytes.
 The same views with a five-pixel right turn peaked at 0.4381 CPU. Baking
 the backdrop on the first draw of seed 7 went from 1.7612 to 2.1836 CPU.
+
+On 2026-12-21, [turn feedback](README.md#turn-feedback) spent 114 of the
+867 tokens available at `d5cda05`. Two full-cart measurements confirmed
+753 free. Replaying 48 saved Monkey Lives input sequences against the new
+cart matched all recorded fields except messages across 22,973 events.
 
 ## Recording a climb
 
@@ -145,12 +150,11 @@ cases are held. When a target is reached, add a regression check for it.
 
 ## Checked separately
 
-**One fix for lost feedback.** In the seed-7 probe, six pickups and five
-prisoner purchases kept their acquisition message when safe. In all eleven
-repeats with a flanking slime, the hit replaced that message before the
-draw (11/22 retained). The items still arrived. Exercise both outcomes in
-one regression when fixing the shared message handling. Preserve damage and
-shield-loss feedback too.
+**Lost feedback fixed.** The seed-7 probe retained 11/22 acquisition
+messages. A flanking slime erased every contested pickup and purchase.
+The native regression now verifies all 22 results, including both HUD rows
+under attack. It also covers the floor-one playtest where a flanking bat
+hid a failed Eat and a slime kill that earned level 2.
 
 ## Future hill for automated playtesting
 

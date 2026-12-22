@@ -86,20 +86,20 @@ local function choose()
  return explore()
 end
 
--- Only instrumentation below this point reads hidden state. Capture the
--- first lethal hit before tick() replaces it with the death message.
-local original_say,act=say,monsters_act
+-- Record the lethal attacker and wear before the HUD groups multiple hits.
+local original_say,hit=say,take_hit
 local killer,wear,broken="-",0,0
-say=function(t)
- if hp<=0 and killer=="-" then killer=split(t," ")[1] end
+say=function(t,response)
  -- A chest can replace a notch on the very turn the lock breaks it.
  if sub(t,-8)=="notch -1" then broken+=1 end
- original_say(t)
+ original_say(t,response)
 end
-monsters_act=function()
+take_hit=function(m)
  local before=def
- act()
+ local damage,text=hit(m)
+ if hp<=0 and killer=="-" then killer=mon_db[m.t].n end
  wear+=before-def
+ return damage,text
 end
 
 local function play(code)
@@ -128,7 +128,7 @@ local function play(code)
  printh("event "..state.." "..floor_n.." "..turns.." "..px.." "..py.." "..dir..
   " "..hp.." "..lvl.." "..xp.." "..pots.." "..keys.." "..gold.." "..food..
   " "..def.." "..notches.." "..#mons.." "..#items.." "..cursor.." "..wear..
-  " "..broken.." "..killer.." "..msg)
+  " "..broken.." "..killer.." "..msg.."|"..(reply or ""))
 end
 
 _init()

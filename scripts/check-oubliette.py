@@ -369,7 +369,7 @@ mons={source(9,6,6),source(16,9,3),source(11,10,4),source(7,9,1)}
 mons[4].hp=0
 listen_turn() assert(msg=="silence.","heard through stone, around corner, beyond range or dead")
 mons={source(8,9,1)}
-listen_turn() assert(hp<26 and sub(msg,1,10)=="rat flanks","listen hides attack")
+listen_turn() assert(hp<26 and msg=="claws scratch to your left." and sub(reply,1,10)=="rat flanks","listen hides attack")
 printh("OUBLIETTE PASS: directional listening, silence, range, walls, ties, RNG and combat priority")
 _init=nil _draw=nil _update60=nil
 '''
@@ -459,10 +459,10 @@ _init()
    if armour==100 then assert(frontal==1,"frontal defence changed") end
    for side=1,4 do
     enemy.x=9+dirs[side][1] enemy.y=9+dirs[side][2]
-    hp=26 srand(21) monsters_act()
+    hp=26 srand(21) local response=monsters_act()
     assert(26-hp==frontal+(side==facing and 0 or 1),"side/rear bonus is not exactly +1 after defence")
     local hit="rat "..(side==facing and "hits -" or "flanks -")..(26-hp)
-    assert(sub(msg,1,#hit)==hit,"damage message hides facing bonus")
+    assert(sub(response,1,#hit)==hit,"damage message hides facing bonus")
    end
   end
   -- Backward collision spends one enemy turn, never a player attack.
@@ -510,11 +510,11 @@ for t=1,6 do
    local chance=min(.75,bases[t]+bonus*.05+(elite and .10 or 0))
    for r in all({0,chance-.001,chance,.99}) do
     roll=r calls=0 def=2 hp=100
-    monsters_act()
+    local response=monsters_act()
     local broken=t!=2 and r<chance
     assert(def==(broken and 1 or 2),"shield chance boundary/species/strength/elite/cap")
     assert(hp==100-max(1,enemy.atk-2),"shield breaks before protecting current hit")
-    if broken then assert(sub(msg,-9)=="shield -1","shield loss not reported") end
+    if broken then assert(sub(response,-9)=="shield -1","shield loss not reported") end
     if t==2 then assert(calls==1,"slime rolls for shield loss") end
    end
   end
@@ -545,7 +545,7 @@ mons={{x=8,y=9,t=1,hp=5,mhp=5,atk=1,wake=0},
 open_actions(prisoner)
 srand(7) state="play" buy_prisoner_item()
 assert(gold==0 and prisoner.sold and def==0 and hp==20 and turns==1,"shield purchase reproduction changed")
-assert(msg=="slime flanks -4" and shield_loss==1 and shield_t>0,"later attack hides purchased shield loss")
+assert(msg=="shield +1" and reply=="2 foes hit -6 / shield -1" and shield_loss==1 and shield_t>0,"later attack hides purchased shield loss")
 printh("OUBLIETTE PASS: shield species/strength/elite/cap boundaries, slime immunity, damage order, messages, multiple hits, no defense, movement")
 _init=nil _draw=nil _update60=nil
 '''
@@ -897,7 +897,7 @@ for reverse=0,1 do
  assert(survivor.x==x and survivor.y==y and hp==26 and turns==1,"merge also moves or attacks")
  assert(absorbed.hp==0 and not monster_at(absorbed.x,absorbed.y),"absorbed slime still occupies a tile")
  assert(xp==0 and gold==0 and #items==0,"absorption awards a kill")
- assert(msg=="slimes combine x2","nearby merge is silent")
+ assert(reply=="slimes combine x2","nearby merge is silent")
  survivor.x=9 survivor.y=8
  listen_turn()
  assert(hp>=20 and hp<=22 and turns==2,"merged slime does not resume with combined attack")
@@ -1139,6 +1139,110 @@ end
 printh("OUBLIETTE PASS: floor and ceiling during turns, steps, shake and settle, fixed HUD")
 _init=nil _draw=nil _update60=nil
 '''
+feedback_checks = r'''
+_init() srand(7) new_run()
+local original_rnd=rnd
+local key=-1
+btnp=function(n) return n==key end
+btn=btnp
+function tap(n)
+ key=n _update60()
+ key=-1 _update60()
+end
+function scene()
+ reset_player() fill_map()
+ for y=7,11 do for x=7,11 do set_cell(x,y,tiles.floor) end end
+ px=9 py=9 dir=1 hp=16 state="play" items={}
+ mons={{x=8,y=9,t=3,hp=6,mhp=6,atk=2,wake=0}}
+ rnd=function(n) return n and 1 or .99 end
+end
+-- Check the actual pixels, not just the strings left after the enemy phase.
+function lines(a,b)
+ assert(msg==a and reply==b and msg_t>0,"unexpected turn result: "..msg.." / "..tostr(reply))
+ assert(#a<=30 and #b<=30,"feedback clipped")
+ cls() draw_msg()
+ memcpy(0xa000,0x6000,0x2000)
+ cls()
+ if a!="" then print(">",2,115,9) print(a,8,115,7) end
+ print("!",2,122,8) print(b,8,122,15)
+ for i=114*64,0x1fff do
+  assert(peek(0xa000+i)==peek(0x6000+i),"feedback row differs")
+ end
+end
+scene()
+tap(5) tap(3) tap(4)
+lines("can't eat in combat","bat flanks -3")
+assert(turns==1 and food==3 and hp==13,"failed Eat changed cost")
+mons={} tap(5) tap(3) tap(4)
+assert(msg=="ration and a breath" and not reply and food==2 and hp==16,"stale hit on safe Eat")
+scene() xp=6
+add(mons,{x=9,y=8,t=2,hp=1,mhp=7,atk=2,wake=0})
+tap(2)
+lines("slime undone / level 2","bat flanks -2")
+assert(turns==1 and lvl==2 and hp==29 and xp==0,"level-up and damage order")
+-- The same item should be reported with and without an incoming attack.
+local labels=split("potion,iron key,6 gold,blade notches +1,shield +1,ration")
+for kind=1,6 do
+ for trade=0,1 do
+  if trade==0 or kind!=3 then
+   for attacked=0,1 do
+    scene()
+    if attacked==0 then mons={} else mons[1].t=2 end
+    if trade==1 then
+     gold=30
+     prisoner={x=9,y=8,t=kind,trader=true,price=10,name="supplies"}
+     set_cell(9,8,tiles.wall)
+     tap(4) tap(4)
+     assert(prisoner.sold and gold==20,"trade failed")
+    else
+     items={{x=9,y=8,t=kind}}
+     if attacked==1 then mons[1].y=8 end
+     tap(2)
+     assert(#items==0,"pickup failed")
+    end
+    assert(turns==1,"acquisition turn cost")
+    if attacked==0 then
+     assert(msg==labels[kind] and not reply,"safe acquisition")
+    else
+     lines(labels[kind],kind==5 and "slime flanks -2" or "slime flanks -3")
+    end
+   end
+  end
+ end
+end
+scene()
+tap(1)
+lines("turn right","bat flanks -3")
+mons[1].x=10 mons[1].y=8
+tap(2)
+lines("","bat flanks -3")
+scene()
+notches=1
+rnd=function(n) return n and 1 or .2 end
+items={{x=9,y=8,t=7}}
+tap(4) tap(3) tap(4)
+lines("lock holds / notch -1","bat flanks -3")
+assert(notches==0 and state=="actions","broken notch retry")
+scene()
+keys=1 set_cell(9,8,tiles.grate)
+tap(4) rnd=original_rnd tap(4)
+assert(floor_n==2 and keys==0 and msg=="floor 2: moss" and sub(reply,1,10)=="bat flanks","descent hides enemy turn")
+scene()
+add(mons,{x=9,y=7,t=2,hp=7,mhp=7,atk=2,wake=0})
+add(mons,{x=10,y=7,t=2,hp=7,mhp=7,atk=2,wake=0})
+tap(0)
+lines("turn left","bat hits -2")
+for i=1,90 do _update60() end
+cls() draw_msg()
+assert(msg_t==0 and pget(2,115)==0 and pget(2,122)==0,"expired result")
+scene() hp=1 tap(5) tap(3) tap(4)
+lines("can't eat in combat","bat flanks -3")
+assert(state=="dead" and rest_death,"lost death or achievement")
+rnd=original_rnd tap(4)
+assert(state=="play" and not reply and msg=="you land below an open shaft.","stale reply on restart")
+printh("OUBLIETTE PASS: two feedback rows, Eat, level-up, pickups, purchases, lock, merge, expiry and restart")
+_init=nil _draw=nil _update60=nil
+'''
 effects_checks = r'''
 _init() srand(7) new_run()
 fill_map() px=9 py=9 dir=1
@@ -1164,7 +1268,7 @@ assert(hit_t>0 and hurt_t>0 and turns==3,"retaliation erases outgoing hit feedba
 -- Force multiple losses to verify aggregation independently of breakage RNG.
 local old_act=monsters_act
 def=2
-monsters_act=function() def=0 say("rat hits -2") say("slime flanks -4") end
+monsters_act=function() def=0 return "2 foes hit -6 / shield -2" end
 tick()
 assert(shield_t>0 and shield_loss==2 and def==0,"later attackers hide equipment loss")
 monsters_act=old_act
@@ -1178,7 +1282,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:
