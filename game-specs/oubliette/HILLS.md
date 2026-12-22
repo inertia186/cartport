@@ -239,14 +239,22 @@ carts](../../scripts/pico8_check_cart.py). It costs no shipping cart tokens.
 | Curious Monkey | Remember paths, seek the nearest unvisited opening, collect visible loot and descend. | Whether exploration reaches deeper floors without deliberate healing. |
 | Survival Monkey | Also turn toward threats after losing HP and manage healing. | How often each potion rule gets the player farther. |
 | Greedy Monkey | Play like Survival's `between` policy and spend even the last key on a chest. | Whether chest rewards cover the cost of forcing grates. |
+| Shopper Monkey | Play like Greedy, seek visible prisoner doors and return for supplies after saving up. | Which offers are affordable and what a detour costs. |
 
 The [test fixture](../../scripts/monkey-lives.lua) approximates what a
 player can see. It reads nearby openings, the tile ahead, and the first foe
 up to four tiles down a clear hall. It tracks steps and headings from the
 entrance. It has no route to the grate in advance. The explorers bump
 enemies to save blade notches. Curious and Survival reserve one key for
-the grate. Greedy opens every chest it reaches with a key. Without a key
-all three leave chests locked and try to break grate locks.
+the grate. Greedy and Shopper open every chest they reach with a key.
+Without a key all four leave chests locked and try to break grate locks.
+
+Shopper notices a door beside it or up to four tiles straight ahead.
+A wall or enemy blocks the search. It learns the item and price by
+opening the menu. It buys rations, shields, blade notches and iron keys.
+It passes up potions because it follows Greedy's food-only healing rule.
+If short on gold, it leaves and tries to retrace visited squares once it
+can pay. It forgets the offer when it changes floors.
 
 Both Survival policies try to eat at or below 70% HP when no enemy is in
 sight ahead, HP did not fall on the last input and no grate or pickup
@@ -269,11 +277,14 @@ python3 -B scripts/monkey-lives.py --replay /tmp/oubliette-200/curious-28.json
 # Compare the two key strategies with the same healing rule.
 python3 -B scripts/monkey-lives.py --mode paired --seeds 32 --output /tmp/keys
 
+# Keep Greedy's key and healing rules. Let only Shopper trade.
+python3 -B scripts/monkey-lives.py --mode shop-pair --seeds 32 --output /tmp/shops
+
 # Compare saved policies, even across revisions. Both directories must exist.
 python3 -B scripts/monkey-lives.py --compare /tmp/keys between /tmp/keys greedy
 ```
 
-Use `--mode monkey|curious|survival|greedy`, `--healing between|early` and
+Use `--mode monkey|curious|survival|greedy|shopper`, `--healing between|early` and
 `--first-seed` to narrow a run. Each recording includes the cart's SHA-256,
 seed, exact inputs and observed events. A fixed Z press starts the game.
 Each subsequent byte stores six button bits and two bits for extra held
@@ -291,8 +302,18 @@ count separately from deaths. The [native suite](../../scripts/check-oubliette.p
 checks the last-key choice on seed 1, rejects mismatched batches and
 deliberately corrupts an event to test replay detection.
 
-Whenever a batch includes both `between` and `greedy`, the runner writes
-`comparison.json`. Each pair shows both outcomes, the change in deepest
+Each recording's `trades` list gives the input number, floor, item,
+price and wallet at first inspection and at purchase. Returning to the
+same prisoner counts as one offer. Only opened menus count, so a missed
+door and a floor without a prisoner both yield zero offers. The summary
+counts offers affordable at first inspection, purchases, purchases after
+saving up, gold spent and items bought. Older tapes still replay without
+trade data.
+
+`--mode paired` and `--mode shop-pair` each write `comparison.json`.
+The default batch keeps the last-key comparison there and writes the
+Greedy versus Shopper comparison to `shopping.json`.
+Each pair shows both outcomes, the change in deepest
 floor reached (right minus left), and the first differing input and event.
 The title tap produces event 0. Input 1 produces event 1. A null index
 means the sequences matched. The `identical` count shows how many ties
@@ -404,6 +425,19 @@ Across all seeds, Greedy spent 16 last keys on chests, attempted 431
 grate breaks and lost 33 notches to locks. Survival attempted 287 grate
 breaks and lost 16 notches. Neither strategy shops, so extra gold cannot
 help either one survive.
+
+**Shopper playtest, 2026-12-22.** On the cart at `95a9a2b`, run
+`python3 -B scripts/monkey-lives.py --mode shop-pair --seeds 32`.
+All 64 recordings matched on a second run. Shopper could afford 6 of
+31 offers on F1–2 at first inspection and 5 of 8 on deeper floors.
+It passed up one affordable potion, bought ten items immediately and
+returned for six more. The 345 gold paid for six rations, four shields,
+three keys and three blade notches.
+
+Shopper went deeper on four seeds, tied on 20 and fell short on eight.
+On two of those eight it never bought anything. Turning to inspect a
+door or doubling back can change the fight. Neither monkey reached F7,
+so this sample leaves the F8 gold supply an open question.
 
 **Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
 before setting a balance target. Keep difficulty unchanged for now. Future

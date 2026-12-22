@@ -1768,6 +1768,38 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     assert "chest " in greedy["events"][i] and comparison["totals"]["last_key_chest"] == [0, 1]
     assert comparison["tied"] == 1 and comparison["identical"] == 0
     assert pair["right"]["outcome"] == "limit"
+    # Shopper turns toward the F2 cell. Inspecting is free, and buying takes a turn.
+    shopping = json.loads((directory / "shopping.json").read_text())
+    assert (shopping["left_policy"], shopping["right_policy"]) == ("greedy", "shopper")
+    assert shopping["totals"]["gold_spent"] == [0, 10]
+    shopper = json.loads((directory / "shopper-1.json").read_text())
+    offer, sale = shopper["trades"]
+    assert offer["action"] == "offer" and offer["item"] == "ration" and offer["floor"] == 2
+    assert sale == dict(offer, action="buy", input=offer["input"]+1)
+    i = offer["input"]
+    assert shopper["inputs"][i-1:i+1] == [4, 16]
+    before, menu, after = (e.split() for e in shopper["events"][i-1:i+2])
+    assert menu[0] == "actions" and before[2] == menu[2] and int(after[2]) == int(menu[2])+1
+    assert int(menu[11]) == offer["wallet"] == int(after[11])+offer["price"]
+    assert int(after[12]) == int(menu[12])+1
+    assert policies["shopper"]["runs"][0]["items_bought"] == {"ration": 1}
+    # Seed 8 leaves with 12 gold, then returns with exactly 30 for the same notch.
+    returning = Path(tmp) / "returning"
+    subprocess.run([*runner, "--mode", "shop-pair", "--first-seed", "8", "--limit", "200",
+                    "--output", returning], check=True, timeout=45)
+    report = json.loads((returning / "comparison.json").read_text())
+    assert report["totals"]["offers"] == [0, 1] and report["totals"]["bought_after_saving"] == [0, 1]
+    assert report["totals"]["affordable_at_first_visit"] == [0, 0]
+    purchase = json.loads((returning / "shopper-8.json").read_text())
+    offer, sale = purchase["trades"]
+    assert offer["item"] == sale["item"] == "blade notch" and offer["wallet"] == 12
+    assert sale["wallet"] == sale["price"] == 30 and purchase["inputs"][offer["input"]] == 32
+    assert purchase["events"][sale["input"]].split()[11] == "0"
+    sale["price"] += 1
+    tampered = Path(tmp) / "tampered.json"
+    tampered.write_text(json.dumps(purchase))
+    result = subprocess.run([*runner, "--replay", tampered], capture_output=True, text=True, timeout=75)
+    assert result.returncode and "Replay diverged on prisoner trades" in result.stderr
     # Saved batches must pair by seed and reject unequal input budgets.
     saved = [*runner, "--compare", directory, "greedy", directory, "between"]
     reverse = Path(tmp) / "reverse"
@@ -1793,4 +1825,4 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     sample.write_text(json.dumps(record))
     result = subprocess.run([*runner, "--replay", sample], capture_output=True, text=True, timeout=75)
     assert result.returncode and "Replay diverged at input 1" in result.stderr, result.stderr
-    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potions, paired keys and replay drift")
+    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potions, paired keys, shopping and replay drift")

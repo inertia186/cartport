@@ -5,34 +5,43 @@ local held,pressed=0,0
 btn=function(n) return held&(1<<n)!=0 end
 btnp=function(n) return pressed&(1<<n)!=0 end
 
--- Keep a relative map from the entrance. Side openings show in the outer
--- wall rays. Only identify objects straight ahead, stopping at occlusion.
+-- Keep a relative map from the entrance. The outer rays show openings
+-- and doors beside us. Look straight ahead only as far as the first foe or wall.
 local delta={-32,1,32,-1}
-local known,visited,here,level
+local known,visited,here,level,shop
 local function observe()
  if level!=floor_n then
-  level,known,visited,here=floor_n,{},{},0
+  level,known,visited,here,shop=floor_n,{},{},0,nil
  end
  visited[here]=true
+ local door
+ local looking=policy=="shopper" and not shop
  for side=-1,1 do
-  known[here+delta[(dir-1+side)%4+1]]=open_cell(front(side==0 and 1 or 0,side))
+  local x,y=front(side==0 and 1 or 0,side)
+  known[here+delta[(dir-1+side)%4+1]]=open_cell(x,y)
+  if looking and side!=0 and prisoner_at(x,y) then
+   door=side<0 and left or right
+  end
  end
  local enemy
  for d=1,4 do
   local x,y=front(d)
-  if not open_cell(x,y) then break end
+  if not open_cell(x,y) then
+   if looking and prisoner_at(x,y) then door=up end
+   break
+  end
   if monster_at(x,y) then enemy=d break end
  end
  if enemy==1 then return enemy end
  local x,y=front(1)
  local item=item_at(x,y)
  local pickup=item and (item.t!=7 or not visited[here+delta[dir]])
- return enemy,cell(x,y)==tiles.grate,pickup
+ return enemy,cell(x,y)==tiles.grate,pickup,door
 end
 
--- Find the shortest route to a seen, unvisited square. Prefer straight
--- ahead on ties. A turn changes the view, so plan again before stepping.
-local function explore()
+-- Use visited paths to return to a shop. Otherwise seek the nearest unvisited
+-- square. A turn changes the view, so plan again before stepping.
+local function explore(target)
  local queue,first={here},{[here]=0}
  local i=1
  while queue[i] do
@@ -40,9 +49,9 @@ local function explore()
   i+=1
   for offset in all({0,1,3,2}) do
    local next=pos+delta[(dir-1+offset)%4+1]
-   if known[next] and not first[next] then
+   if known[next] and not first[next] and (not target or visited[next]) then
     local turn=pos==here and offset or first[pos]
-    if not visited[next] then
+    if next==target or not visited[next] then
      if turn==0 then return up end
      return turn==3 and left or right
     end
@@ -57,12 +66,20 @@ end
 local throwing=false
 local function menu()
  local entry=action_list[action_index].n
+ if policy=="shopper" and action_lock and action_lock.trader then
+  -- Learn the offer only after opening the menu. This policy never throws potions.
+  shop={pos=here,facing=dir}
+  if entry=="leave" or entry=="buy potion" then return xmenu end
+  if gold>=action_lock.price then return z end
+  shop.price=action_lock.price
+  return xmenu
+ end
  if entry=="listen" then return throwing and up or down end
  if entry=="eat" or entry=="potion" or entry=="break the lock" then return z end
  if entry=="use a key" then
   if action_lock.grate then return keys>0 and z or down end
-  -- Greedy differs from between only when a chest costs the last key.
-  return (keys>1 or keys==1 and policy=="greedy") and z or xmenu
+  local spend_last=policy=="greedy" or policy=="shopper"
+  return (keys>1 or keys==1 and spend_last) and z or xmenu
  end
  return xmenu
 end
@@ -70,12 +87,19 @@ end
 local hurt=false
 local function choose()
  if state=="actions" then return menu() end
- local enemy,grate,pickup=observe()
+ local enemy,grate,pickup,door=observe()
  -- Decide before opening the menu. Navigation itself clears the hit cue.
  throwing=policy=="early" and hurt and hp<=maxhp*.7 and pots>0
  if throwing then return xmenu end
  -- Bump to attack in melee. Z can waste a blade notch here.
- if enemy==1 or grate or pickup then return up end
+ if enemy==1 then return up end
+ if door then return door end
+ if shop and shop.price and gold>=shop.price then
+  if here!=shop.pos then return explore(shop.pos) end
+  if dir==shop.facing then return up end
+  return (shop.facing-dir)%4==3 and left or right
+ end
+ if grate or pickup then return up end
  if policy!="curious" then
   if food>0 and hp<=maxhp*.7 and not hurt and not enemy then return xmenu end
   if hurt and not enemy then return right end
@@ -113,8 +137,10 @@ take_hit=function(m)
  return damage,text
 end
 
-local function play(code)
- local old_turns,old_hp=turns,hp
+-- Observe real menu visits even during tape replay. Each new floor creates a new trader.
+local seen
+local function play(code,index)
+ local old_turns,old_hp,wallet=turns,hp,gold
  printh("input "..code)
  held=code&63
  pressed=held
@@ -128,6 +154,19 @@ local function play(code)
  for i=1,flr(code/64) do _update60() end
  held=0
  _update60()
+ if action_lock and action_lock.trader then
+  local trade
+  if state=="actions" and action_lock!=seen then
+   seen=action_lock
+   trade="offer"
+  elseif gold<wallet then
+   assert(action_lock.sold and wallet-gold==action_lock.price and turns==old_turns+1,"trade cost")
+   trade="buy"
+  end
+  if trade then
+   printh("trade "..trade.." "..index.." "..floor_n.." "..wallet.." "..action_lock.price.." "..action_lock.name)
+  end
+ end
  hurt=hp<old_hp
  assert(turns==after_press and turns>=old_turns and turns<=old_turns+1,"extra turn")
  assert(open_cell(px,py),"closed tile")
@@ -144,12 +183,12 @@ end
 _init()
 srand(game_seed)
 -- Start from the title via the same button path as all later decisions.
-play(z)
+play(z,0)
 for i=1,limit do
  local code
  if tape then code=tonum("0x"..sub(tape,i*2-1,i*2))
  else code=choose() end
- play(code)
+ play(code,i)
  if state=="dead" then break end
 end
 printh("MONKEY COMPLETE")

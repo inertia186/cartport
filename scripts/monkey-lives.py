@@ -22,6 +22,7 @@ MAX_INPUTS = 8192
 FIELDS = ("state floor turns x y direction hp level xp potions keys gold food "
           "shield notches monsters items cursor shield_loss broken killer message").split()
 LOCKS = ("chest_key", "last_key_chest", "grate_key", "chest_break", "grate_break")
+SHOPPING = ("offers", "affordable_at_first_visit", "purchases", "bought_after_saving", "gold_spent")
 
 
 def random_inputs(seed, limit):
@@ -58,10 +59,16 @@ def play(seed, limit, policy, inputs, destination):
     lines = output.decode(errors="replace").splitlines()
     buttons = [int(line[6:]) for line in lines if line.startswith("input ")]
     events = [line[6:] for line in lines if line.startswith("event ")]
+    trades = []
+    for line in lines:
+        if line.startswith("trade "):
+            _, action, index, floor, wallet, price, item = line.split(" ", 6)
+            trades.append(dict(action=action, input=int(index), floor=int(floor),
+                               wallet=int(wallet), price=int(price), item=item))
     # Record the press before updating so even a failing input is recoverable.
     # The first event is always the title-screen Z tap.
     record = dict(cart_sha256=CART_ID, seed=seed, policy=policy,
-                  inputs=buttons[1:], events=events,
+                  inputs=buttons[1:], events=events, trades=trades,
                   locks=[line[5:] for line in lines if line.startswith("lock ")])
     if destination:
         destination.write_text(json.dumps(record) + "\n")
@@ -85,6 +92,8 @@ def replay(record):
         raise ValueError("Replay did not consume the recorded inputs")
     if "locks" in record and record["locks"] != actual["locks"]:
         raise ValueError("Replay diverged on lock actions")
+    if "trades" in record and record["trades"] != actual["trades"]:
+        raise ValueError("Replay diverged on prisoner trades")
 
 
 def summarize(record):
@@ -100,6 +109,17 @@ def summarize(record):
     if "locks" in record:
         counts = Counter(record["locks"])
         result.update({key: counts[key] for key in LOCKS})
+    if "trades" in record:
+        trades = record["trades"]
+        offers = [t for t in trades if t["action"] == "offer"]
+        bought = [t for t in trades if t["action"] == "buy"]
+        # One prisoner per floor. Each sale follows that prisoner's first offer.
+        later = sum(a["wallet"] < a["price"] and b["action"] == "buy"
+                    for a, b in zip(trades, trades[1:]))
+        result.update(offers=len(offers), purchases=len(bought),
+                      affordable_at_first_visit=sum(t["wallet"] >= t["price"] for t in offers),
+                      bought_after_saving=later, gold_spent=sum(t["price"] for t in bought),
+                      items_bought=Counter(t["item"] for t in bought))
     result["notches_thrown"] = sum(int(a["notches"]) > int(b["notches"]) and a["state"] == "play"
                                    for a, b in zip(rows, rows[1:]))
     # A potion can skip floors or take the player back up.
@@ -119,6 +139,10 @@ def report(policy, results):
           f"{deaths.total()} deaths, {n-deaths.total()} at limit, deepest floor {deepest}")
     print("  Reached  " + "  ".join(f"F{f} {reached[f]}/{n} ({reached[f]/n:.1%})"
                                     for f in (2, 6, 15, 25)), flush=True)
+    offers, affordable, bought, later, spent = (sum(r[k] for r in results) for k in SHOPPING)
+    if offers or policy == "shopper":
+        print(f"  Offers {offers}, affordable on first visit {affordable}, "
+              f"purchases {bought} ({later} after saving), gold spent {spent}", flush=True)
     return dict(reached=reached, percent={f: 100 * count / n for f, count in reached.items()},
                 deaths=deaths, runs=results)
 
@@ -159,6 +183,12 @@ def compare(left_dir, left_policy, right_dir, right_policy):
                             if x != y), None)
         first_event = next((i for i, (x, y) in enumerate(zip_longest(a["events"], b["events"]))
                             if x != y), None)
+        # An offer's price can change without changing the HUD message.
+        if "trades" in a and "trades" in b and a["trades"] != b["trades"]:
+            x, y = next((x, y) for x, y in zip_longest(a["trades"], b["trades"]) if x != y)
+            trade_input = min(t["input"] for t in (x, y) if t)
+            if first_event is None or trade_input < first_event:
+                first_event = trade_input
         delta = max(trial["visited_floors"]) - max(base["visited_floors"])
         pairs.append(dict(seed=seed, first_input=first_input, first_event=first_event,
                           depth_delta=delta, left=base, right=trial))
@@ -171,7 +201,7 @@ def compare(left_dir, left_policy, right_dir, right_policy):
           f"{deeper} deeper, {tied} tied, {shallower} shallower")
     print(f"  {identical} pairs had identical inputs and events")
     totals = {}
-    for key in (*LOCKS, "notches_broken", "gold"):
+    for key in (*LOCKS, "notches_broken", *SHOPPING, "gold"):
         if all(key in p[side] for p in pairs for side in ("left", "right")):
             totals[key] = [sum(p[side][key] for p in pairs) for side in ("left", "right")]
             print(f"  {key}  {totals[key][0]} -> {totals[key][1]}")
@@ -187,8 +217,9 @@ def main():
     action.add_argument("--replay", type=Path, help="verify one saved JSON recording")
     action.add_argument("--compare", nargs=4, metavar=("LEFT_DIR", "LEFT_POLICY", "RIGHT_DIR", "RIGHT_POLICY"),
                         help="compare two saved batches without running PICO-8")
-    action.add_argument("--mode", choices=("monkey", "curious", "survival", "greedy", "paired", "all"),
-                        default="all", help="paired runs between and greedy on the same seeds")
+    action.add_argument("--mode", choices=("monkey", "curious", "survival", "greedy", "shopper",
+                                           "paired", "shop-pair", "all"), default="all",
+                        help="paired tests between vs greedy, shop-pair tests greedy vs shopper")
     parser.add_argument("--healing", choices=("between", "early", "both"), default="both",
                         help="Survival Monkey's potion rule")
     parser.add_argument("--first-seed", type=int, default=1)
@@ -236,8 +267,10 @@ def main():
         policies.extend(("between", "early") if args.healing == "both" else [args.healing])
     if args.mode == "paired":
         policies.append("between")
-    if args.mode in ("all", "greedy", "paired"):
+    if args.mode in ("all", "greedy", "paired", "shop-pair"):
         policies.append("greedy")
+    if args.mode in ("all", "shopper", "shop-pair"):
+        policies.append("shopper")
     summary = dict(cart_sha256=CART_ID, limit=args.limit, policies={})
     for policy in policies:
         results = []
@@ -255,6 +288,10 @@ def main():
     if "between" in policies and "greedy" in policies:
         comparison = compare(output, "between", output, "greedy")
         (output / "comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
+    if "greedy" in policies and "shopper" in policies:
+        comparison = compare(output, "greedy", output, "shopper")
+        name = "shopping.json" if args.mode == "all" else "comparison.json"
+        (output / name).write_text(json.dumps(comparison, indent=2) + "\n")
 
 
 if __name__ == "__main__":
