@@ -1010,10 +1010,10 @@ for seed=1,64 do
 end
 assert(found>0 and found<64,"prisoner missing or guaranteed")
 local old_rnd=rnd
-rnd=function(v) return v and v[1] or .5 end
-place_prisoner() assert(not prisoner,"50% boundary spawns prisoner")
-rnd=function(v) return v and v[1] or .499 end
-place_prisoner() assert(prisoner,"below 50% fails to spawn")
+rnd=function(v) return v and v[1] or .8 end
+place_prisoner() assert(not prisoner,"80% boundary spawns prisoner")
+rnd=function(v) return v and v[1] or .799 end
+place_prisoner() assert(prisoner,"below 80% fails to spawn")
 fill_map() place_prisoner() assert(not prisoner,"empty map retains prisoner")
 rnd=old_rnd
 printh("OUBLIETTE PASS: prisoner 64 seeds, secluded solid wall, accessible face, spawn boundary, reset and no candidates")
@@ -1401,7 +1401,13 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     subprocess.run([*runner, "--limit", "256", "--output", directory], check=True, timeout=90)
     policies = json.loads((directory / "summary.json").read_text())["policies"]
     assert policies["curious"]["reached"]["2"] == 1, "explorer stuck on floor one"
-    assert policies["early"]["runs"][0]["potions_spent"] > policies["between"]["runs"][0]["potions_spent"]
+    # Seed 1 has a prisoner elsewhere on F1. Compare the first decision
+    # after a hit where policies differ, before their routes diverge.
+    early, between = (json.loads((directory / f"{name}-1.json").read_text())["events"]
+                      for name in ("early", "between"))
+    turn = next((i for i, (a, b) in enumerate(zip(early, between)) if a != b), None)
+    assert turn and "flanks -" in early[turn-1], "missing shared flank before healing"
+    assert "potion warms the blood" in early[turn] and "turn right" in between[turn], "wrong healing decision"
     sample = directory / "monkey-1.json"
     record = json.loads(sample.read_text())
     assert any(code >= 64 for code in record["inputs"]), "no held inputs"

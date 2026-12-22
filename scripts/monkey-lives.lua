@@ -28,7 +28,7 @@ local function observe()
  local x,y=front(1)
  local item=item_at(x,y)
  local pickup=item and (item.t!=7 or not visited[here+delta[dir]])
- return enemy,cell(x,y)==tiles.grate,pickup,prisoner_at(x,y)!=nil
+ return enemy,cell(x,y)==tiles.grate,pickup,prisoner_at(x,y)
 end
 
 -- Find the shortest route to a seen, unvisited square. Prefer straight

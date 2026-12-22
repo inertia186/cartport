@@ -253,6 +253,15 @@ All 20,949 recorded events matched on replay. The turn, position, HP and
 inventory checks passed. No run left floor 1, so the pilot tells us
 nothing about difficulty at depth.
 
+**Correction to the first full run.** Treat the Survival results below as
+historical. The playtester mistook every square ahead for a prisoner door
+whenever the floor had a prisoner. Both Survival policies skipped potions
+on those floors. Rerun the comparison before drawing balance conclusions.
+The corrected playtester checks only the square ahead. On seed 1 with the
+80% prisoner chance, the regression checks the first decision where the
+policies differ. After a rat flanks the player, `early` drinks a potion
+and `between` turns to fight.
+
 **First full run, 2026-12-21.** With the same cart at `d5cda05`, Python
 3.15.2 and PICO-8 0.2.7, each policy played seeds 1–200 with a 2,048-input
 limit. All 800 runs replayed successfully across 331,529 inputs, excluding

@@ -290,7 +290,8 @@ end
 
 function place_prisoner()
  prisoner=nil
- if rnd()>=.5 then return end
+ -- Leave the player wondering whether they missed a door.
+ if rnd()>=.8 then return end
  local choices={}
  for y=1,mh-2 do
   for x=1,mw-2 do
