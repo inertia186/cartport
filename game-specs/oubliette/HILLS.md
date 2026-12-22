@@ -234,13 +234,15 @@ carts](../../scripts/pico8_check_cart.py). It costs no shipping cart tokens.
 | Monkey | Press random buttons alone or together for one to four frames. Python seeds these choices separately from the game. | Crashes, extra turns, invalid positions, menu cursors, inventory and HP. |
 | Curious Monkey | Remember paths, seek the nearest unvisited opening, collect visible loot and descend. | Whether exploration reaches deeper floors without deliberate healing. |
 | Survival Monkey | Also turn toward threats after losing HP and manage healing. | How often each potion rule gets the player farther. |
+| Greedy Monkey | Play like Survival's `between` policy and spend even the last key on a chest. | Whether chest rewards cover the cost of forcing grates. |
 
 The [test fixture](../../scripts/monkey-lives.lua) approximates what a
 player can see. It reads nearby openings, the tile ahead, and the first foe
 up to four tiles down a clear hall. It tracks steps and headings from the
-entrance. It has no route to the grate in advance. Both explorers bump
-enemies to save blade notches, save the last key for a grate and try to
-break a grate lock if out of keys.
+entrance. It has no route to the grate in advance. The explorers bump
+enemies to save blade notches. Curious and Survival reserve one key for
+the grate. Greedy opens every chest it reaches with a key. Without a key
+all three leave chests locked and try to break grate locks.
 
 Both Survival policies try to eat at or below 70% HP when no enemy is in
 sight ahead, HP did not fall on the last input and no grate or pickup
@@ -259,9 +261,15 @@ python3 -B scripts/monkey-lives.py
 # Use a new output directory. Without --output the runner prints a temporary path.
 python3 -B scripts/monkey-lives.py --seeds 200 --limit 2048 --output /tmp/oubliette-200
 python3 -B scripts/monkey-lives.py --replay /tmp/oubliette-200/curious-28.json
+
+# Compare the two key strategies with the same healing rule.
+python3 -B scripts/monkey-lives.py --mode paired --seeds 32 --output /tmp/keys
+
+# Compare saved policies, even across revisions. Both directories must exist.
+python3 -B scripts/monkey-lives.py --compare /tmp/keys between /tmp/keys greedy
 ```
 
-Use `--mode monkey|curious|survival`, `--healing between|early` and
+Use `--mode monkey|curious|survival|greedy`, `--healing between|early` and
 `--first-seed` to narrow a run. Each recording includes the cart's SHA-256,
 seed, exact inputs and observed events. A fixed Z press starts the game.
 Each subsequent byte stores six button bits and two bits for extra held
@@ -276,8 +284,24 @@ player returns to it. A long fall gives no credit for skipped floors.
 It also records percentages by floor, supplies used
 and left, gear losses and killing blows. Runs that exhaust the input budget
 count separately from deaths. The [native suite](../../scripts/check-oubliette.py)
-checks all modes on seed 1 and deliberately corrupts an event to test replay
-detection.
+checks the last-key choice on seed 1, rejects mismatched batches and
+deliberately corrupts an event to test replay detection.
+
+Whenever a batch includes both `between` and `greedy`, the runner writes
+`comparison.json`. Each pair shows both outcomes, the change in deepest
+floor reached (right minus left), and the first differing input and event.
+The title tap produces event 0. Input 1 produces event 1. A null index
+means the sequences matched. The `identical` count shows how many ties
+had the same inputs and events. Once decisions differ, later encounters
+and loot can differ too.
+
+Totals run left to right. Counts include keys spent on chests and grates,
+attempts to force each kind of lock, broken notches and gold left at the
+end. `last_key_chest` is a subset of `chest_key`. Older recordings without
+lock counts omit those totals. `--compare` reads two saved batches with
+matching seed sets and input limits and writes a new comparison directory.
+It records both cart hashes. Only `--replay` reruns a saved tape, and that
+requires the original cart.
 
 **Pilot on 2026-12-21 at `d5cda05`.** A temporary native PICO-8 test ran
 two random input patterns on seeds 1–32. Each run ended at death or after
@@ -366,6 +390,16 @@ and three sent the player up one. All other descents went down one floor.
 The old healing comparison no longer applies. Watch whether players
 recognize that food is their reliable way to heal, and whether they can
 afford to save a bottle for a crowded room.
+
+**Last-key playtest, 2026-12-22.** On the cart at `e43ad3f`, run
+`python3 -B scripts/monkey-lives.py --mode paired --seeds 32`. All 64
+runs replayed across 26,865 inputs. Eighteen pairs had identical inputs
+and events. The other 14 first differed at a chest with one key left.
+Greedy reached a deeper floor in ten and a shallower floor in four.
+Across all seeds, Greedy spent 16 last keys on chests, attempted 431
+grate breaks and lost 33 notches to locks. Survival attempted 287 grate
+breaks and lost 16 notches. Neither strategy shops, so extra gold cannot
+help either one survive.
 
 **Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
 before setting a balance target. Keep difficulty unchanged for now. Future

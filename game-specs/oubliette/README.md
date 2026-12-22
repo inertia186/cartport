@@ -423,9 +423,11 @@ Implementation stance:
 ## Automated playtesting
 
 Run `python3 -B scripts/monkey-lives.py` for a seeded native playtest with
-random inputs, an explorer and two survival strategies. Each run saves its
-inputs and verifies them in a fresh cart. See [Monkey Lives](HILLS.md#monkey-lives)
-for the controls, replay command and limits of the difficulty comparison.
+random inputs, an explorer, two survival strategies and Greedy Monkey.
+Each run saves its inputs and verifies them in a fresh cart. Use
+`python3 -B scripts/monkey-lives.py --mode paired --seeds 32` to test
+spending the last key on a chest against saving it for a grate.
+See [Monkey Lives](HILLS.md#monkey-lives) for replay and saved comparisons.
 
 ## Visual verification
 

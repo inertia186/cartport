@@ -21,6 +21,7 @@ CART_ID = hashlib.sha256(CART.encode()).hexdigest()
 MAX_INPUTS = 8192
 FIELDS = ("state floor turns x y direction hp level xp potions keys gold food "
           "shield notches monsters items cursor shield_loss broken killer message").split()
+LOCKS = ("chest_key", "last_key_chest", "grate_key", "chest_break", "grate_break")
 
 
 def random_inputs(seed, limit):
@@ -60,7 +61,8 @@ def play(seed, limit, policy, inputs, destination):
     # Record the press before updating so even a failing input is recoverable.
     # The first event is always the title-screen Z tap.
     record = dict(cart_sha256=CART_ID, seed=seed, policy=policy,
-                  inputs=buttons[1:], events=events)
+                  inputs=buttons[1:], events=events,
+                  locks=[line[5:] for line in lines if line.startswith("lock ")])
     if destination:
         destination.write_text(json.dumps(record) + "\n")
     if (failed or "MONKEY COMPLETE" not in lines or buttons[:1] != [16]
@@ -81,6 +83,8 @@ def replay(record):
             raise ValueError(f"Replay diverged at input {i}\nexpected {expected}\nobserved {observed}")
     if actual["inputs"] != inputs:
         raise ValueError("Replay did not consume the recorded inputs")
+    if "locks" in record and record["locks"] != actual["locks"]:
+        raise ValueError("Replay diverged on lock actions")
 
 
 def summarize(record):
@@ -93,6 +97,9 @@ def summarize(record):
         result[field + "_spent"] = sum(max(0, int(a[field]) - int(b[field]))
                                        for a, b in zip(rows, rows[1:]))
     result["notches_broken"] = int(last["broken"])
+    if "locks" in record:
+        counts = Counter(record["locks"])
+        result.update({key: counts[key] for key in LOCKS})
     result["notches_thrown"] = sum(int(a["notches"]) > int(b["notches"]) and a["state"] == "play"
                                    for a, b in zip(rows, rows[1:]))
     # A potion can skip floors or take the player back up.
@@ -116,10 +123,72 @@ def report(policy, results):
                 deaths=deaths, runs=results)
 
 
+def compare(left_dir, left_policy, right_dir, right_policy):
+    """Read completed runs, including runs from another revision. Never replay across carts."""
+    def load(directory, policy):
+        summary = json.loads((directory / "summary.json").read_text())
+        runs = summary["policies"][policy]["runs"]
+        by_seed = {run["seed"]: run for run in runs}
+        if not by_seed or len(by_seed) != len(runs):
+            raise ValueError(f"Missing or duplicate seeds for {policy}")
+        return summary, by_seed
+
+    left, baseline = load(left_dir, left_policy)
+    right, candidate = load(right_dir, right_policy)
+    if left["limit"] != right["limit"] or baseline.keys() != candidate.keys():
+        raise ValueError("Paired runs require identical seed sets and input limits")
+
+    def read(directory, policy, summary, run):
+        seed = run["seed"]
+        path = directory / f"{policy}-{seed}.json"
+        record = json.loads(path.read_text())
+        if (record["seed"] != seed or record["policy"] != policy
+                or record["cart_sha256"] != summary["cart_sha256"]
+                or len(record["inputs"]) != run["inputs"]
+                or len(record["events"]) != len(record["inputs"]) + 1):
+            raise ValueError(f"Recording does not match its summary: {path}")
+        return record
+
+    pairs = []
+    for seed in sorted(baseline):
+        base, trial = baseline[seed], candidate[seed]
+        a = read(left_dir, left_policy, left, base)
+        b = read(right_dir, right_policy, right, trial)
+        # Input 1 follows the title tap (event 0). An event can change before a decision.
+        first_input = next((i for i, (x, y) in enumerate(zip_longest(a["inputs"], b["inputs"]), 1)
+                            if x != y), None)
+        first_event = next((i for i, (x, y) in enumerate(zip_longest(a["events"], b["events"]))
+                            if x != y), None)
+        delta = max(trial["visited_floors"]) - max(base["visited_floors"])
+        pairs.append(dict(seed=seed, first_input=first_input, first_event=first_event,
+                          depth_delta=delta, left=base, right=trial))
+
+    deeper = sum(p["depth_delta"] > 0 for p in pairs)
+    shallower = sum(p["depth_delta"] < 0 for p in pairs)
+    tied = len(pairs) - deeper - shallower
+    identical = sum(p["first_input"] is None and p["first_event"] is None for p in pairs)
+    print(f"{left_policy} -> {right_policy}  {len(pairs)} pairs by deepest floor: "
+          f"{deeper} deeper, {tied} tied, {shallower} shallower")
+    print(f"  {identical} pairs had identical inputs and events")
+    totals = {}
+    for key in (*LOCKS, "notches_broken", "gold"):
+        if all(key in p[side] for p in pairs for side in ("left", "right")):
+            totals[key] = [sum(p[side][key] for p in pairs) for side in ("left", "right")]
+            print(f"  {key}  {totals[key][0]} -> {totals[key][1]}")
+    return dict(left_policy=left_policy, right_policy=right_policy, limit=left["limit"],
+                left_cart=left["cart_sha256"], right_cart=right["cart_sha256"],
+                deeper=deeper, tied=tied, shallower=shallower, identical=identical,
+                totals=totals, pairs=pairs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--replay", type=Path, help="verify one saved JSON recording")
-    parser.add_argument("--mode", choices=("monkey", "curious", "survival", "all"), default="all")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--replay", type=Path, help="verify one saved JSON recording")
+    action.add_argument("--compare", nargs=4, metavar=("LEFT_DIR", "LEFT_POLICY", "RIGHT_DIR", "RIGHT_POLICY"),
+                        help="compare two saved batches without running PICO-8")
+    action.add_argument("--mode", choices=("monkey", "curious", "survival", "greedy", "paired", "all"),
+                        default="all", help="paired runs between and greedy on the same seeds")
     parser.add_argument("--healing", choices=("between", "early", "both"), default="both",
                         help="Survival Monkey's potion rule")
     parser.add_argument("--first-seed", type=int, default=1)
@@ -139,6 +208,12 @@ def main():
         parser.error("select one or more seeds in 1..32767")
     if not 1 <= args.limit <= MAX_INPUTS:
         parser.error(f"--limit must be in 1..{MAX_INPUTS}")
+    if args.compare:
+        a, base, b, trial = args.compare
+        try:
+            comparison = compare(Path(a), base, Path(b), trial)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise SystemExit(f"Cannot compare recordings: {exc}") from exc
     if args.output:
         if args.output.exists():
             parser.error("--output requires a new directory to protect existing recordings")
@@ -146,7 +221,11 @@ def main():
         output = args.output
     else:
         output = Path(tempfile.mkdtemp(prefix="monkey-lives-"))
-    print(f"Recordings in {output}", flush=True)
+    print(f"Results in {output}", flush=True)
+
+    if args.compare:
+        (output / "comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
+        return
 
     policies = []
     if args.mode in ("all", "monkey"):
@@ -155,6 +234,10 @@ def main():
         policies.append("curious")
     if args.mode in ("all", "survival"):
         policies.extend(("between", "early") if args.healing == "both" else [args.healing])
+    if args.mode == "paired":
+        policies.append("between")
+    if args.mode in ("all", "greedy", "paired"):
+        policies.append("greedy")
     summary = dict(cart_sha256=CART_ID, limit=args.limit, policies={})
     for policy in policies:
         results = []
@@ -169,6 +252,9 @@ def main():
                 raise SystemExit(f"{dest}: {exc}") from exc
         summary["policies"][policy] = report(policy, results)
         (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if "between" in policies and "greedy" in policies:
+        comparison = compare(output, "between", output, "greedy")
+        (output / "comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
 
 
 if __name__ == "__main__":

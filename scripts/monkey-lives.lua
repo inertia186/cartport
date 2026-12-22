@@ -61,8 +61,8 @@ local function menu()
  if entry=="eat" or entry=="potion" or entry=="break the lock" then return z end
  if entry=="use a key" then
   if action_lock.grate then return keys>0 and z or down end
-  -- Reserve the last key for the exit.
-  return keys<=1 and xmenu or z
+  -- Greedy differs from between only when a chest costs the last key.
+  return (keys>1 or keys==1 and policy=="greedy") and z or xmenu
  end
  return xmenu
 end
@@ -81,6 +81,20 @@ local function choose()
   if hurt and not enemy then return right end
  end
  return explore()
+end
+
+-- Count actual lock actions, including attempts that end in death.
+local unlock,force=use_lock_key,break_lock
+use_lock_key=function()
+ if keys>0 then
+  printh(action_lock.grate and "lock grate_key" or "lock chest_key")
+  if not action_lock.grate and keys==1 then printh("lock last_key_chest") end
+ end
+ unlock()
+end
+break_lock=function()
+ printh(action_lock.grate and "lock grate_break" or "lock chest_break")
+ force()
 end
 
 -- Record the lethal attacker and wear before the HUD groups multiple hits.

@@ -1736,7 +1736,7 @@ for check in ("check-render", "check-tokens"):
 with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     directory = Path(tmp) / "recordings"
     runner = [sys.executable, "-B", root / "scripts/monkey-lives.py"]
-    subprocess.run([*runner, "--limit", "256", "--output", directory], check=True, timeout=90)
+    subprocess.run([*runner, "--limit", "300", "--output", directory], check=True, timeout=90)
     policies = json.loads((directory / "summary.json").read_text())["policies"]
     assert policies["curious"]["reached"]["2"] == 1, "explorer stuck on floor one"
     # On seed 1, the first throw follows a flank and consumes exactly one turn.
@@ -1747,6 +1747,34 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     assert "turn right" in between[turn] and "nothing happens" in early[turn+2]
     assert [int(e.split()[2]) for e in early[turn-1:turn+3]] == [25, 25, 25, 26]
     assert [int(e.split()[9]) for e in early[turn-1:turn+3]] == [1, 1, 1, 0]
+    # The first change must be declining vs spending the last key at a chest.
+    comparison = json.loads((directory / "comparison.json").read_text())
+    pair, = comparison["pairs"]
+    greedy = json.loads((directory / "greedy-1.json").read_text())
+    i = pair["first_input"]
+    assert i and pair["first_event"] == i and pair["seed"] == 1
+    assert between[i-1].startswith("actions ") and between[i-1].split()[10] == "1"
+    assert between[i].split()[10] == "1" and greedy["events"][i].split()[10] == "0"
+    assert "chest " in greedy["events"][i] and comparison["totals"]["last_key_chest"] == [0, 1]
+    assert comparison["tied"] == 1 and comparison["identical"] == 0
+    assert pair["right"]["outcome"] == "limit"
+    # Saved batches must pair by seed and reject unequal input budgets.
+    saved = [*runner, "--compare", directory, "greedy", directory, "between"]
+    reverse = Path(tmp) / "reverse"
+    subprocess.run([*saved, "--output", reverse], check=True, timeout=10)
+    assert json.loads((reverse / "comparison.json").read_text())["totals"]["chest_key"] == [1, 0]
+    other = Path(tmp) / "other"
+    other.mkdir()
+    for field in ("limit", "seed"):
+        changed = json.loads((directory / "summary.json").read_text())
+        if field == "limit":
+            changed["limit"] += 1
+        else:
+            changed["policies"]["between"]["runs"][0]["seed"] += 1
+        (other / "summary.json").write_text(json.dumps(changed))
+        result = subprocess.run([*runner, "--compare", directory, "greedy", other, "between",
+                                 "--output", other / field], capture_output=True, text=True, timeout=10)
+        assert result.returncode and "identical seed sets and input limits" in result.stderr
     sample = directory / "monkey-1.json"
     record = json.loads(sample.read_text())
     assert any(code >= 64 for code in record["inputs"]), "no held inputs"
@@ -1755,4 +1783,4 @@ with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
     sample.write_text(json.dumps(record))
     result = subprocess.run([*runner, "--replay", sample], capture_output=True, text=True, timeout=75)
     assert result.returncode and "Replay diverged at input 1" in result.stderr, result.stderr
-    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potion choice and replay drift")
+    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, potions, paired keys and replay drift")
