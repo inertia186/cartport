@@ -86,6 +86,18 @@ Give the player enough detail to recognize their own last run.
 Keep the first-person view, the sparse HUD, and the cost of looking around.
 Knowing when to fight, when to save a key, and when to leave should pay off.
 
+**Seeing a monster should leave you with a decision.** At a doorway,
+you can see a rat across the room. Pacing back and forth or spending
+turns listening should never reliably bring it into your line of attack.
+It might wander closer. You can also risk crossing the room or stepping
+into its line of sight. Once it has a clear approach, waiting can be
+dangerous.
+
+Keep this rule when adding [monster tactics](#3-give-each-monster-a-different-tactic).
+A thrown shard can draw a survivor's attention because the player has
+committed a turn and a blade notch to that fight. Other monsters still
+react to their own surroundings. See the [pursuit rules](README.md#enemy-pursuit).
+
 The December 2026 playtest confirmed the visual direction. The game felt a
 little easy to an experienced player who already knew the rules. How hard it
 feels to a newcomer is still open. Leave difficulty alone for now and watch

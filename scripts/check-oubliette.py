@@ -416,6 +416,61 @@ _init=nil
 _draw=nil
 _update60=nil
 '''
+pursuit_checks = r'''
+_init() fill_map() state="play"
+for y=4,10 do for x=7,11 do set_cell(x,y,tiles.floor) end end
+px=9 py=10 dir=1
+function rat(x,y)
+ return {x=x,y=y,t=1,hp=4,mhp=4,atk=1,wake=0}
+end
+-- Three ahead, one to the right. Hold the idle wander roll at its cutoff.
+local side=rat(10,6)
+mons={side}
+rnd=function(n) return n and 1 or .08 end
+walk(1)
+assert(py==9 and side.x==10 and side.y==6 and side.wake==0,"room entry pulled an off-axis rat")
+-- Prove the player actually sees this rat.
+motion_t=0
+draw_view() memcpy(0xa000,0x6000,0x2000)
+mons={} draw_view()
+local visible=false
+for i=vy0*64,(vy1+1)*64-1 do
+ if peek(0xa000+i)!=peek(0x6000+i) then visible=true break end
+end
+assert(visible,"rat hidden in pursuit fixture")
+mons={side}
+turn_left() turn_right() listen_turn() walk(-1) walk(1)
+assert(turns==6 and side.x==10 and side.y==6 and side.wake==0,"spending turns summoned rat")
+walk(1)
+assert(side.x==10 and side.y==7 and side.wake>0,"closing to three steps should start pursuit")
+-- Outside detection a rat can still wander, even away from the player.
+py=9 side=rat(10,6) mons={side}
+rnd=function(n) return n and 1 or .079 end
+listen_turn()
+assert(side.x==11 and side.y==6 and side.wake==0,"idle wander became pursuit")
+-- Same sightline and same advance, with and without a paid throw.
+rnd=function(n) return n and 1 or .99 end
+for shot=0,1 do
+ local target=rat(9,5)
+ side=rat(10,6) mons={target,side}
+ turns=0 notches=1
+ if shot==1 then use_z() else listen_turn() end
+ assert(turns==1 and notches==1-shot and target.hp==4-shot,"wrong shard cost or damage")
+ assert(target.x==9 and target.y==6 and target.wake>0,"clear passage should allow one advance")
+ assert(side.x==10 and side.y==6 and side.wake==0,"alert spread across room")
+end
+-- At melee range the rat attacks instead of hunting, so only the hit wakes it.
+local close=rat(9,8)
+mons={close} notches=1
+use_z()
+assert(close.hp==3 and close.wake>0 and notches==0 and hp<26,"surviving shard target failed to react")
+-- Break sight. The alert rat can wander away instead of tracking through stone.
+close.y=6 set_cell(9,7,tiles.wall)
+listen_turn()
+assert(close.x==10 and close.y==6,"alert enemy tracked player through wall")
+printh("OUBLIETTE PASS: visible off-axis enemies, idle turns, wandering, pursuit and paid throws")
+_init=nil _draw=nil _update60=nil
+'''
 # Separate carts keep the combined game and check code below 8192 tokens.
 combat_checks = r'''
 _init()
@@ -1373,7 +1428,7 @@ printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous h
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

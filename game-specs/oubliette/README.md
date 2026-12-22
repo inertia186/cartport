@@ -28,6 +28,33 @@ Oubliette is Cartport slot 03: a PICO-8-first, turn-by-turn first-person dungeon
 - An adjacent enemy outside the cell you face deals +1 damage after defense, including side and rear attacks. The message says "flanks" when this bonus applies. Turning toward an enemy protects you from that enemy's bonus on the ensuing enemy turn.
 - Each enemy hit can break one shield point after defense protects against that hit: rat 5%, bat 10%, skeleton 20%, goblin 30%, wraith 40%. Each attack-strength point above the species base adds 5 percentage points; elites add 10, capped at 75%. Slimes always have 0% chance, including merged and elite slimes. Breakage applies to the displayed defense total, including level-up bonuses, and the hit message adds `shield -1`. Each attacker rolls separately; defense cannot fall below zero.
 
+## Enemy pursuit
+
+**A visible enemy can stay out of reach.** Movement, turning and Listen
+give enemies time to act. Seeing a monster on screen adds no reason for
+it to approach. For example, a rat three squares ahead and one to the
+right can remain there while you turn or listen. Step closer and it
+can start hunting.
+
+On each enemy turn, slimes first get their usual chance to combine.
+Otherwise each living monster responds to the player's current position.
+
+- An adjacent monster attacks.
+- In the same row or column, a monster can hunt up to six squares away
+  along a passage clear of walls.
+- Off that line, it hunts only within three steps, counting horizontal
+  and vertical distance together. This proximity check ignores corners.
+- A hunting monster tries one step along the larger gap, choosing randomly
+  on a tie. A wall or another monster can block the step.
+- Outside those conditions, an alert monster tries a random step. An
+  idle monster has an 8% chance to try one. Either can wander into your path.
+
+A shard throw costs one turn and one blade notch, deals one damage and
+alerts a surviving target. The throw already requires a clear shot within
+four squares, so the target can usually close in on that same turn. A
+monster in that passage could also advance while you listen. The hit
+gives it no extra move and sends no alarm to the rest of the room.
+
 ## Breadcrumbs
 
 Look for dusty bootprints when you [turn back](visual-proof/breadcrumbs/trail-hall.png)
