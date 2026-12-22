@@ -1,4 +1,5 @@
 """Run Oubliette's renderer checks in PICO-8; no third-party dependencies."""
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -1197,3 +1198,21 @@ with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
 for check in ("check-render", "check-tokens"):
     subprocess.run([sys.executable, "-B", root / "scripts/measure-oubliette.py", check],
                    check=True, timeout=100)
+
+# A short recording exercises every input policy and the fresh-cart replay.
+with tempfile.TemporaryDirectory(prefix="oubliette-monkey-") as tmp:
+    directory = Path(tmp) / "recordings"
+    runner = [sys.executable, "-B", root / "scripts/monkey-lives.py"]
+    subprocess.run([*runner, "--limit", "256", "--output", directory], check=True, timeout=90)
+    policies = json.loads((directory / "summary.json").read_text())["policies"]
+    assert policies["curious"]["reached"]["2"] == 1, "explorer stuck on floor one"
+    assert policies["early"]["runs"][0]["potions_spent"] > policies["between"]["runs"][0]["potions_spent"]
+    sample = directory / "monkey-1.json"
+    record = json.loads(sample.read_text())
+    assert any(code >= 64 for code in record["inputs"]), "no held inputs"
+    assert any((code & 63).bit_count() > 1 for code in record["inputs"]), "no simultaneous inputs"
+    record["events"][1] = "incorrect state"
+    sample.write_text(json.dumps(record))
+    result = subprocess.run([*runner, "--replay", sample], capture_output=True, text=True, timeout=75)
+    assert result.returncode and "Replay diverged at input 1" in result.stderr, result.stderr
+    print("OUBLIETTE PASS: Monkey Lives holds, simultaneous inputs, descent, healing and replay drift")

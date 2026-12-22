@@ -192,6 +192,13 @@ Implementation stance:
 - The action menu is a list of names, hints, and action functions assembled on opening. Chests and grates share the same lock choices and resolution, with hints distinguishing free choices from enemy turns. The compact overlay leaves HP and messages visible below it. Confirm/cancel keys must be released after menu transitions before they can act again.
 - Browser and cartridge exports are generated from the `.p8` cart after validation.
 
+## Automated playtesting
+
+Run `python3 -B scripts/monkey-lives.py` for a seeded native playtest with
+random inputs, an explorer and two survival strategies. Each run saves its
+inputs and verifies them in a fresh cart. See [Monkey Lives](HILLS.md#monkey-lives)
+for the controls, replay command and limits of the difficulty comparison.
+
 ## Visual verification
 
 The native motion check samples the floor and ceiling across the full viewport

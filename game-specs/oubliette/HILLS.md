@@ -161,18 +161,10 @@ left. Preserve the risk of that surprise. Check whether attentive players
 can keep getting farther while still having to decide when to heal, fight
 or leave.
 
-**Proposed measure.** Replay legal inputs in the native cart across hundreds
-of fixed starting seeds, using only information available to the player.
-Keep exploration and combat rules the same and vary when the player heals.
-Compare a player who checks HP only between fights with one who also checks
-before spending a turn in danger. Record the exact rules and repeat each
-run to verify the result. Different actions can change later random draws,
-so a shared starting seed does not guarantee identical later floors.
-
-Report the percentage of runs reaching each floor, highlighting floors 6,
-15 and 25. Track supplies spent and left at death, gear wear and killing
-blows. Then compare a novice, a cautious explorer, a monster hunter, a
-treasure hunter and a player rushing the grate on the same seeds.
+**Measure.** Compare the percentage of runs reaching each floor, especially
+6, 15 and 25. Only compare the two Survival Monkey policies to isolate the
+healing rule. Different inputs change later random draws, so a shared
+starting seed does not guarantee identical later floors.
 
 **Ceiling.** Watch for both extremes. Does everyone coast to floor 25, or
 do careful players hit the same wall as careless ones? Widening the survival
@@ -181,18 +173,56 @@ us whether a decision felt tense or a death felt fair.
 
 ### Monkey Lives
 
-Borrow the replay idea from [Steve Capps' Monkey](https://folklore.org/Monkey_Lives.html).
-Use [temporary test carts](../../scripts/pico8_check_cart.py) to feed button
-presses and releases through `btn`, `btnp` and `_update60`. Keep the runner
-outside the shipping cartridge so it costs no game tokens. Generate inputs
-independently of the game's random draws. Save the cart revision, starting
-seed and exact inputs so a failure can become a regression test.
+Inspired by [Steve Capps' Monkey](https://folklore.org/Monkey_Lives.html),
+the [runner](../../scripts/monkey-lives.py) feeds presses, short holds and
+releases through `btn`, `btnp` and `_update60` in [temporary native
+carts](../../scripts/pico8_check_cart.py). It costs no shipping cart tokens.
 
-| Proposed mode | How it plays | What to check |
+| Mode | How it plays | What to check |
 | --- | --- | --- |
-| Monkey | Press random buttons, including holds and simultaneous presses. | Look for crashes, extra turns, invalid positions and impossible inventory or HP values. |
-| Curious Monkey | Remember visited paths and favor unexplored passages, pickups and grates. | Can it find the way down often enough to test deeper floors? |
-| Survival Monkey | Manage health, equipment and combat deliberately. | Compare healing rules while keeping its other decisions fixed. |
+| Monkey | Press random buttons alone or together for one to four frames. Python seeds these choices separately from the game. | Crashes, extra turns, invalid positions, menu cursors, inventory and HP. |
+| Curious Monkey | Remember paths, seek the nearest unvisited opening, collect visible loot and descend. | Whether exploration reaches deeper floors without deliberate healing. |
+| Survival Monkey | Also turn toward threats after losing HP and manage healing. | How often each potion rule gets the player farther. |
+
+The [test fixture](../../scripts/monkey-lives.lua) approximates what a
+player can see. It reads nearby openings, the tile ahead, and the first foe
+up to four tiles down a clear hall. It tracks steps and headings from the
+entrance. It has no route to the grate in advance. Both explorers bump
+enemies to save blade notches, save the last key for a grate and try to
+break a grate lock if out of keys.
+
+Both Survival policies consider healing at or below 70% HP after prioritizing
+an adjacent enemy, grate or pickup ahead. `between` waits until no enemy is
+in sight ahead and HP did not fall on the last input. `early` also tries a
+potion in danger when Z is free to drink. Both eat only in apparent safety.
+
+Run from the Cartport root with Python 3.10+ and native PICO-8. Set
+`PICO8_BIN` if the binary is outside the usual macOS app location.
+
+```sh
+# One seed, all policies, with an automatic replay of each run.
+python3 -B scripts/monkey-lives.py
+
+# Use a new output directory. Without --output the runner prints a temporary path.
+python3 -B scripts/monkey-lives.py --seeds 200 --limit 2048 --output /tmp/oubliette-200
+python3 -B scripts/monkey-lives.py --replay /tmp/oubliette-200/curious-28.json
+```
+
+Use `--mode monkey|curious|survival`, `--healing between|early` and
+`--first-seed` to narrow a run. Each recording includes the cart's SHA-256,
+seed, exact inputs and observed events. A fixed Z press starts the game.
+Each subsequent byte stores six button bits and two bits for extra held
+frames, followed by a release. A fresh process replays those inputs without
+consulting the strategy and reports the first differing event. It compares
+player stats, position, heading, menu state, entity counts, gear wear, the
+lethal attacker and messages. Hidden enemy positions and rendered frames
+are outside that comparison.
+
+`summary.json` records reach counts and percentages by floor, supplies used
+and left, gear losses and killing blows. Runs that exhaust the input budget
+count separately from deaths. The [native suite](../../scripts/check-oubliette.py)
+checks all modes on seed 1 and deliberately corrupts an event to test replay
+detection.
 
 **Pilot on 2026-12-21 at `d5cda05`.** A temporary native PICO-8 test ran
 two random input patterns on seeds 1–32. Each run ended at death or after
@@ -208,7 +238,25 @@ All 20,949 recorded events matched on replay. The turn, position, HP and
 inventory checks passed. No run left floor 1, so the pilot tells us
 nothing about difficulty at depth.
 
-**Next step.** Build a reusable runner and verify that Curious Monkey can
-reach deeper floors before setting a scaling baseline. Keep difficulty
-unchanged until we have repeatable results and an [uncoached first-time
-playtest](VISION.md#what-to-preserve). Use both to choose a target.
+**First full run, 2026-12-21.** With the same cart at `d5cda05`, Python
+3.15.2 and PICO-8 0.2.7, each policy played seeds 1–200 with a 2,048-input
+limit. All 800 runs replayed successfully across 331,529 inputs, excluding
+the title tap. Only the random Monkey hit the limit (24 runs).
+
+| Policy | Reached floor 2 | Floor 6 | Floor 7 | Deepest floor |
+| --- | ---: | ---: | ---: | ---: |
+| Monkey | 0 | 0 | 0 | 1 |
+| Curious | 90 | 1 | 0 | 6 |
+| Survival, between fights | 176 | 40 | 20 | 9 |
+| Survival, early potion | 175 | 49 | 12 | 9 |
+
+On seed 28, Curious Monkey died on floor 6 with nine potions left. Across
+the 200 starting seeds, early healing went farther 63 times, tied 91 times
+and fell short 46 times. Both Survival policies had a median of floor 4.
+The advantage at floor 6 reversed at floor 7. Neither strategy reached
+floor 15 or 25, so these runs leave late-game scaling open.
+
+**Next step.** Watch an [uncoached first-time playtest](VISION.md#what-to-preserve)
+before setting a balance target. Keep difficulty unchanged for now. Future
+strategies could model a novice, a cautious explorer, a monster hunter, a
+treasure hunter and a player rushing the grate.
