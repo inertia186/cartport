@@ -694,18 +694,15 @@ function open_lock()
    new_floor(reply)
   end
  else
-  open_chest(action_lock)
+  local g=14+flr(rnd(22))
+  gold+=g
+  local loot
+  if rnd()<.45 then pots+=1 loot="potion"
+  elseif rnd()<.7 then notches+=1 loot="notch"
+  else def+=1 loot="shield" end
+  del(items,action_lock)
+  tick("chest "..g.."g +1 "..loot)
  end
-end
-
-function open_chest(it)
- local g=14+flr(rnd(22))
- gold+=g
- if rnd()<.45 then pots+=1
- elseif rnd()<.7 then notches+=1
- else def+=1 end
- del(items,it)
- tick("chest: "..g.." gold")
 end
 
 function hit_monster(m,thrown_damage)

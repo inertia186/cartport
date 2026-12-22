@@ -86,8 +86,13 @@ no notches left.
 ## Gold rewards
 
 On the first two floors, look for loose coins (5–16 gold) and locked
-chests (14–35 gold plus an item). Opening a chest could pay for a
-prisoner's offer, but spending your last key means risking the grate.
+chests (14–35 gold plus a potion, blade notch or shield point). Opening a
+chest could pay for a prisoner's offer, but spending your last key means
+risking the grate.
+
+The chest message shows the item you found and any notch you broke on
+the lock. If you see `chest 35g +1 notch / notch -1`, the chest replaced
+the broken notch. If the blade held, you keep the extra notch.
 
 Deeper down, goblins carry 2–5 gold. Half of skeletons carry 1–2 gold.
 Rats, slimes, bats and wraiths carry none. Every kill still earns XP.

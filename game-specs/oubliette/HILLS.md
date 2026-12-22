@@ -4,13 +4,13 @@
 Players can spend a turn to locate a sound as proposed in the
 [vision](VISION.md). All 256 sampled views redraw below half the CPU budget.
 The climb left 1,008 tokens free. After [feature spending](#feature-spending),
-the full cartridge uses 8,136 of 8,192 tokens, leaving 56 free.
+the full cartridge uses 8,141 of 8,192 tokens, leaving 51 free.
 
 | Hill | Baseline | Current | Target | Measure from the Cartport root |
 | --- | ---: | ---: | ---: | --- |
 | Directional listening | 0/72 | 72/72 | 72/72 | `python3 -B scripts/measure-oubliette.py listen` |
 | Warm dungeon views below half the CPU budget | 251/256 | 256/256 | 256/256 | `python3 -B scripts/measure-oubliette.py render` |
-| Free cartridge tokens | 639 | 56 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
+| Free cartridge tokens | 639 | 51 | ≥1,000 at end of climb | `python3 -B scripts/measure-oubliette.py tokens` |
 
 All three baselines reproduced twice on 2026-12-20 at
 `43acafd17065da73ad8607b0d8ab5765b5e1d592` with macOS, Python 3.15.2 and
@@ -93,7 +93,7 @@ and the other scores. Count the entire cartridge. Dropping features, pruning
 callbacks or shifting code into an external loader earns no credit.
 
 **Regression check.** The native suite runs
-`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 56
+`python3 -B scripts/measure-oubliette.py check-tokens` and fails below 51
 free tokens. The original 1,000-token check rejected `7c284e7`. When a feature
 intentionally spends part of the reserve, record its cost here and adjust
 the check in the same commit.
@@ -165,6 +165,10 @@ Simplifying room connections, starting direction and lookup tables freed
 161 compared with `8e5ade7`. Two full-cart measurements confirmed 56 free,
 up from 50. Across 64 seeds, the layout, starting direction, room bounds,
 monsters, loot, prisoner offers and next random draw matched the old cart.
+
+On 2026-12-22, showing the [chest item](README.md#gold-rewards) alongside
+gold and lock wear spent five of the 56 tokens available at `c4326cd`.
+Two full-cart measurements confirmed 51 free.
 
 ## Recording a climb
 

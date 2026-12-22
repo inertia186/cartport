@@ -892,6 +892,7 @@ rnd=function(n) return (n or 1)*.099 end
 press(4)
 assert(state=="play" and #items==0 and keys==2 and gold==16 and pots==2,"successful break loses loot or consumes key")
 assert(turns==1 and m.y==8,"successful break skips enemy turn")
+assert(msg=="chest 16g +1 potion","chest hid the potion")
 rnd=old_rnd
 -- Opening and arriving can both be fatal; neither may cover the death screen.
 c,m=chest_scene() m.x=8 m.y=10 set_cell(8,10,tiles.floor) hp=1
@@ -1568,6 +1569,17 @@ lines("turn right","bat flanks -3")
 mons[1].x=10 mons[1].y=8
 tap(2)
 lines("","bat flanks -3")
+-- A notch from the chest can either increase the count or replace a broken one.
+for wear in all({.25,.249}) do
+ scene() notches=2
+ items={{x=9,y=8,t=7}}
+ local rolls={0,wear,21,.6,.4,1}
+ rnd=function() return deli(rolls,1) end
+ tap(4) tap(3) tap(4)
+ local lost=wear<.25
+ lines("chest 35g +1 notch"..(lost and " / notch -1" or ""),"bat flanks -3")
+ assert(notches==(lost and 2 or 3) and #items==0 and turns==1,"chest notch or wear miscounted")
+end
 scene()
 notches=1
 rnd=function(n) return n and 1 or .2 end
