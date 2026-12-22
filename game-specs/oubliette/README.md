@@ -140,6 +140,38 @@ python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proo
   --scenes trail-hall trail-fork trail-retreat trail-room trail-moss trail-brick trail-pit
 ```
 
+## Room landmarks
+
+Three rooms on each floor have distinct landmarks. The first floor has
+[three skulls](visual-proof/landmarks/landmark-skulls.png),
+[hanging ice](visual-proof/landmarks/landmark-ice.png) and
+[moss](visual-proof/landmarks/landmark-moss.png). Each floor rotates one
+out and one in. Look for a [stone sarcophagus](visual-proof/landmarks/landmark-sarcophagus.png),
+a [boarded cell](visual-proof/landmarks/landmark-cell.png) and a
+[barred window](visual-proof/landmarks/landmark-window-near.png) on later floors.
+The window looks into an unreachable passage deeper in the prison. Its
+torch and steps are part of the wall art. All six landmarks behave like
+solid stone. A prisoner's door still shows a face and a brass latch.
+
+Each landmark [faces the passage](visual-proof/landmarks/landmark-entry.png)
+that first connected its room to the maze. The generator uses the second,
+fourth and sixth rooms in construction order. It leaves the passage mouth
+clear and moves the landmark to the other end of the wall if a prisoner
+already occupies that spot. Turning or returning from another entrance
+leaves the landmark in place. Placement uses no random draws.
+
+After editing the source sprites, run `python3 -B scripts/oubliette-landmarks.py`.
+The [generator](../../scripts/oubliette-landmarks.py) packs the artwork into
+the two lighting buffers. Startup copies the six decorations and the
+prisoner door to a separate sprite sheet at `0x8000` before lighting reuses
+the buffers. To reproduce the native views, run
+
+```sh
+python3 -B scripts/render-oubliette.py --output game-specs/oubliette/visual-proof/landmarks \
+  --scenes landmark-skulls landmark-ice landmark-moss landmark-sarcophagus landmark-cell \
+  landmark-window landmark-window-near landmark-window-far landmark-skulls-near landmark-side landmark-entry
+```
+
 ## Contextual hints
 
 After the turn results fade, the bottom two lines show the controls and
@@ -370,7 +402,7 @@ Implementation stance:
 - Sprite sheet rows 0–31 hold creatures, items, openings and the 48×8 title lettering. Rows 32–47 contain four 32×16 floors. Rows 80–95 hold the avatar, four 16×16 ceilings, two torch poses and the bat's spread wings. Rows 96–127 hold the four 32×32 walls. Theme textures run left to right in floor order.
 - The game generates the labyrinth in the Lua table `g`. Map RAM at `0x2000..0x2fff` stores a 128×64 title illustration. Each line of `__map__` contains two rows in framebuffer byte order. The title copies them to screen rows 28–91 and draws the flames over the stone.
 - Rows 48–79 alternate between generated and authored art. On a theme change the renderer writes torchlit stone to columns 0–31 and distant stone to 64–95. Unlit stone comes directly from the original wall. Columns 32–63 hold four alternate creature poses and 96–127 hold the prisoner's door. Its transparent corners reveal the underlying wall.
-- The renderer blends wall detail between 1.5 and 3.5 tiles. At 2.5 tiles half the nearer texture is visible. Only the two side faces ahead on each side can carry torchlight, and the prisoner's door takes precedence.
+- The renderer blends wall detail between 1.5 and 3.5 tiles. At 2.5 tiles half the nearer texture is visible. Only the two side faces ahead on each side can carry torchlight. Landmarks and the prisoner's door take precedence over sconces and hanging chains.
 - Each species has its own projected size. Walking enemies stand on the floor while bats and wraiths float. Health bars appear on nearby or wounded monsters.
 - Chests use a 16×16 sprite with a flat wooden lid, dark lid seam, iron straps, and a brass lock. Their larger projected size distinguishes them from loose pickups and preserves the box silhouette at a distance.
 - Floor and ceiling textures follow the walls through the six-frame settle and screen shake. The frame and HUD stay fixed. When the theme changes, the renderer projects a 144×90 backdrop with eight extra pixels on each side and three above and below. PICO-8 packs two pixels per byte, so the renderer caches even and odd pixel alignments at `0xc000` and `0xe000`. Each redraw copies the visible part of each row from one of these two banks.

@@ -10,11 +10,38 @@ checks = r'''
 _init()
 local loop_floors=0
 local tree_floors=0
+local seen={}
 for seed=1,64 do
  srand(seed)
  floor_n=1+(seed%4)*3
  new_floor()
  assert(arrival.x==px and arrival.y==py and open_cell(arrival.x,arrival.y),"arrival shaft is not at spawn")
+ assert(dir==2 and open_cell(front(1)),"arrival should face east into open room")
+ local used={}
+ local n=0
+ for key,mark in pairs(marks) do
+  n+=1
+  assert(mark>=0 and mark<6 and not used[mark],"repeated or unknown landmark")
+  assert(not prisoner or key!=prisoner.key,"landmark obscures prisoner")
+  used[mark]=true seen[mark]=true
+ end
+ assert(n==3,"wrong landmark count")
+ -- Check the far wall opposite the passage from the parent room.
+ for i=2,6,2 do
+  local r=rooms[i]
+  local dx,dy=sgn(r.x-r.parent.x),sgn(r.y-r.parent.y)
+  local count=0
+  for y=r.y,r.y+r.h-1 do
+   for x=r.x,r.x+r.w-1 do
+    local key=id(x+dx,y+dy)*2+abs(dy)
+    if marks[key] then
+     assert(open_cell(x,y) and not open_cell(x+dx,y+dy),"landmark covers a passage")
+     count+=1
+    end
+   end
+  end
+  assert(count==1,"missing landmark across from entrance")
+ end
  assert(#rooms>=6 and #rooms<=8,"room count")
  assert(#passages>=#rooms-1 and #passages<=#rooms,"connection count")
  if #passages==#rooms then loop_floors+=1 else tree_floors+=1 end
@@ -73,6 +100,7 @@ for seed=1,64 do
   end
  end
 end
+for i=0,5 do assert(seen[i],"missing landmark type") end
 assert(loop_floors>0 and tree_floors>0,"missing layout variety")
 -- Exhaustion must stop placement rather than overlap existing occupants.
 srand(9)
@@ -93,7 +121,7 @@ assert(floor_n==1 and state=="actions" and action_lock.grate,"grate bypasses its
 keys=1 mons={} state="play" use_lock_key()
 assert(floor_n==2 and px==1 and py==1 and open_cell(px,py),"descent did not create a usable next floor")
 assert(arrival.x==px and arrival.y==py and not action_lock,"new floor lost arrival shaft or retained old lock")
-printh("LAYOUT PASS: 64 seeds, floors 1/4/7/10; connected rooms, thick partitions, farthest grates, arrival shafts, valid spawns, exhaustion, locked descent; loops="..loop_floors.." trees="..tree_floors)
+printh("LAYOUT PASS: 64 seeds, floors 1/4/7/10; three distinct landmarks per floor, connected rooms, thick partitions, farthest grates, arrival shafts, valid spawns, exhaustion, locked descent; loops="..loop_floors.." trees="..tree_floors)
 _init=nil _draw=nil _update60=nil
 '''
 with tempfile.TemporaryDirectory(prefix="oubliette-layout-") as tmp:

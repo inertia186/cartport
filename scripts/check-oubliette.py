@@ -1233,6 +1233,40 @@ rnd=old_rnd
 printh("OUBLIETTE PASS: prisoner 64 seeds, secluded solid wall, accessible face, spawn boundary, reset and no candidates")
 _init=nil _draw=nil _update60=nil
 '''
+landmark_checks = r'''
+_init() new_run() fill_map()
+assert(next(marks)==nil,"stale landmark")
+px=9 py=9 dir=1 mons={} items={}
+set_cell(px,py,tiles.floor)
+local key=id(9,8)*2+1
+for mark=0,5 do
+ theme=mark%4+1
+ marks[key]=nil
+ draw_view()
+ memcpy(0xa000,0x6000,0x2000)
+ marks[key]=mark
+ srand(7) local expected=rnd() srand(7)
+ flip() draw_view()
+ assert(stat(1)<.5 and rnd()==expected,"landmark cpu or gameplay rng")
+ assert(peek(0x5f54)==0 and peek(0x5f55)==0x60,"remapped video memory")
+ local changed=0
+ for offset=0,0x1fff do
+  if peek(0x6000+offset)!=peek(0xa000+offset) then changed+=1 end
+ end
+ assert(changed>60,"missing landmark "..mark)
+ memcpy(0xa000,0x6000,0x2000)
+ dir=2 draw_view() dir=1 draw_view()
+ for offset=0,0x1fff do
+  assert(peek(0x6000+offset)==peek(0xa000+offset),"landmark moved on return")
+ end
+ assert(not z_action(),"landmark offers an action")
+ walk(1)
+ assert(state=="play" and px==9 and py==9 and turns==0 and msg=="stone refuses you","landmark is passable")
+ shake=0
+end
+printh("OUBLIETTE PASS: six stable wall landmarks, no interactions, CPU, RNG and restored video memory")
+_init=nil _draw=nil _update60=nil
+'''
 prisoner_door_checks = r'''
 _init() new_run()
 for facing=1,4 do
@@ -1662,9 +1696,10 @@ btnp=old_btnp btn=old_btn
 printh("OUBLIETTE PASS: immediate movement/input, idle RNG/turns, simultaneous hit/hurt, equipment-loss persistence, expiry/restart")
 _init=nil _draw=nil _update60=nil
 '''
-subprocess.run([sys.executable, "-B", root / "scripts/oubliette-audio.py", "--check"], check=True)
+for asset in ("audio", "landmarks"):
+    subprocess.run([sys.executable, "-B", root / f"scripts/oubliette-{asset}.py", "--check"], check=True)
 with tempfile.TemporaryDirectory(prefix="oubliette-check-") as tmp:
-    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("wall_audio", wall_audio_checks), ("combat_audio", combat_audio_checks), ("potions", potion_checks), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
+    for name, fixture in (("full_cart", '\n_init() new_run() _draw() printh("OUBLIETTE PASS: full cartridge startup/draw") _init=nil _draw=nil _update60=nil\n'), ("landmarks", landmark_checks), ("wall_audio", wall_audio_checks), ("combat_audio", combat_audio_checks), ("potions", potion_checks), ("gold", gold_checks), ("pursuit", pursuit_checks), ("tracks", trail_checks), ("menu_render", menu_render_checks), ("prisoner_door", prisoner_door_checks), ("prisoner_layout", prisoner_layout_checks), ("prisoner_trade", prisoner_trade_checks), ("core", checks), ("palette", palette_checks), ("fade", fade_checks), ("listen", listen_checks), ("rest", rest_checks), ("geometry", geometry_checks), ("mechanics", mechanics_checks), ("combat", combat_checks), ("shield", shield_checks), ("menu", menu_checks), ("chest", chest_checks), ("grate", grate_checks), ("lock_notch", lock_notch_checks), ("openings", opening_checks), ("slime", slime_checks), ("slime_render", slime_render_checks), ("motion", motion_checks), ("effects", effects_checks), ("feedback", feedback_checks), ("hints", hint_checks)):
         target = Path(tmp) / f"{name}.p8"
         target.write_text(cart.replace("__gfx__", fixture + "__gfx__", 1) if name == "full_cart" else check_cart(cart, fixture))
         try:

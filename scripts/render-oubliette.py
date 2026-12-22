@@ -183,6 +183,23 @@ scenes["hud-counts"] = 'hp=126 maxhp=131 xp=999 lvl=100 floor_n=100 notches=12 d
 for kind, name in enumerate(("potion", "key", "coin", "notch", "shield", "ration"), 1):
     scenes[f"item-{name}"] = f'items={{{{x=5,y=9,t={kind}}}}}'
 scenes["wide-room"] = 'for y=7,10 do for x=3,7 do set_cell(x,y,tiles.floor) end end'
+for index, name in enumerate(("skulls", "ice", "moss", "sarcophagus", "cell", "window")):
+    scenes[f"landmark-{name}"] = f"""
+for y=9,11 do for x=4,6 do set_cell(x,y,tiles.floor) end end
+set_cell(5,8,tiles.wall)
+marks[id(5,8)*2+1]={index}
+msg_t=0
+"""
+scenes["landmark-skulls-near"] = scenes["landmark-skulls"] + "py=9"
+scenes["landmark-side"] = scenes["landmark-window"] + "py=9 px=4 dir=2"
+scenes["landmark-window-near"] = scenes["landmark-window"] + "py=9"
+scenes["landmark-window-far"] = scenes["landmark-window"] + "py=11"
+scenes["landmark-entry"] = """
+srand(1) new_run()
+local r=rooms[2]
+px=r.x py=r.y+1 dir=2
+mons={} items={} msg_t=0
+"""
 scenes["trail-hall"] = '''
 for i=1,4 do walk(1) end
 turn_right() turn_right()

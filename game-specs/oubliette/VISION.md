@@ -142,7 +142,11 @@ Try giving familiar sprites a second job.
 | Moss along a mortar joint | Crop the slime below its eyes, flip the fringe and repeat it in uneven patches. |
 | Stone sarcophagus | Stretch the chest sideways and trade the wood tones for stone. |
 | Abandoned cell | Remove the face from the prisoner's door and darken the opening behind the bars. |
-| Barred window | Project the iron floor grate onto a wall. |
+| Barred window | Turn the iron grate upright. Let the player glimpse a torchlit passage beyond the bars. |
+
+**A window in the oubliette looks deeper into the prison.** There is no
+view outside. Let the player see places they can't reach and wonder who
+keeps the torches lit over there.
 
 Try preparing fixed variations when building the cartridge to save code
 tokens. Check them from across the room. Can a player still pick out the
