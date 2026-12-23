@@ -229,6 +229,15 @@ The **Level 4 L-family** room emphasizes a vertical drop into a long lower escap
 
 Implementation guardrail: prefer readable, boring PICO-8 Lua over clever systems. The game wants crisp room intent and fair movement more than generalized generation.
 
+### Reading the room
+
+- The white pixel is the starting body. Pink cells show growth. The pink triangle points at the original pixel until the first jump lands, even on the starting floor. Only a fresh run brings it back.
+- Blue ledges allow jumps from below. Ribbed steel is solid. The green chevron marks the exit. Lava glows red and orange. Falling sand is gold and settles into pale grains.
+- In the opening shaft, MAP shows **Z** to jump, hold for height, and **X** to zoom. Run messages take priority. The readout moves to the floor when the player reaches the ceiling.
+- MAP, 2X and 4X share the same artwork. Each world pixel occupies one, two or four screen pixels on each axis.
+
+Run `python3 -B scripts/check-pixels-progress.py` for native PICO-8 checks. On the next embedded playtest, try landing on the last blue pixel of the first ledge at each zoom. Check whether a one-pixel miss is easy to recognize after the marker disappears.
+
 See also:
 - `game-specs/pixels-progress/layout-doctrine.md`
 
