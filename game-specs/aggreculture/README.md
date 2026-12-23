@@ -49,10 +49,10 @@ world seed then adds optional links, producing loops and alternate routes
 without creating unreachable screens.
 
 Each non-farm screen receives a seeded biome, rocks or trees, and wild-seed
-caches. Exit corridors remain clear during object placement. If an edge has a
-connection and nothing blocks its corridor, walking through it moves the player
-to the adjacent screen. Collected caches and cleared screen state persist while
-the player travels around the current run.
+caches. A dirt road with a yellow arrow marks each connected edge. Walk
+through the opening between the posts to change screens. Face an edge to see
+which way to move to line up with its opening or whether that edge is closed.
+Collected caches and cleared screen state persist during the run.
 
 ## Reclaiming terrain
 
@@ -65,8 +65,9 @@ turn that tile into a permanent plot for the current run:
 - grove: 3 swings
 - stonewild: 4 swings
 
-Rocks, trees, caches, buildings, ponds, existing plots, and travel corridors
-prevent tilling until the target ground is clear. Once a new plot is ready,
+Rocks, trees, caches, buildings, ponds and existing plots block digging.
+Travel corridors stay reserved. The Hoe labels these tiles **Exit Path**.
+Once a new plot is ready,
 switch `X` to Farm and use it normally. Partial hoe progress, created plots,
 and growing crops are stored on their screen and survive travel.
 
@@ -75,8 +76,17 @@ and growing crops are stored on their screen and survive travel.
 The bottom bar shows the current tool, the action in reach, and the tool
 available with a tap of `Z`. Yellow corners mark the ground or plot that
 `X` will work. White corners mark every blight the swing will hit. A strike
-takes priority over digging. Gray corners mark a plot the current tool can't
-work yet, and a cross marks a direction with no usable target.
+takes priority over digging. Gray corners mark a protected path or a plot
+the current tool can't work yet. A cross marks other unusable targets.
+
+The top bar reports a cleared blight and its seed reward, or a missed strike
+if you swing just after the target slips out of reach. A blight eating a crop
+gets a separate notice, so a late swing or a tool change can't hide the loss.
+A missed swing can still work clear ground.
+
+Look for the straw hat to find the farmer and sparkling gold bags to collect
+seeds. Packed soil has scattered clods. Two furrows mean a plot is ready for
+planting, and a round, bright crop head means it's ready to harvest.
 
 On the overworld, `X` performs the selected tool action:
 
