@@ -27,8 +27,8 @@ function reset_farm()
  active_tool=1
  z_hold=0
  z_ready=false
- msg="world "..seed_text().." is growing"
- msg_t=150
+ msg="brown plots: till then plant"
+ msg_t=240
  for row=0,3 do
   for col=0,5 do
    add(plots,{x=10+col*11,y=24+row*11,s=0,age=0})
@@ -116,10 +116,6 @@ end
 
 function tool_name()
  return active_tool==1 and "hoe" or "farm"
-end
-
-function use_active_tool()
- if active_tool==1 then swing_hoe() else use_plot() end
 end
 
 function update_seed_select()
@@ -324,40 +320,91 @@ function collect_supplies()
  end
 end
 
+function in_swing(e,x,y)
+ return abs(e.x-x)+abs(e.y-y)<12
+end
+
 function plot_ahead()
- local fx=p.x+p.dx*7
- local fy=p.y+p.dy*7
+ local x,y=p.x+p.dx*7,p.y+p.dy*7
  for q in all(plots) do
-  if abs(q.x+4-fx)<7 and abs(q.y+4-fy)<7 then return q end
+  if abs(q.x+4-x)<7 and abs(q.y+4-y)<7 then return q end
+ end
+ return nil,x,y
+end
+
+-- Preview and input share the same reach, snap and target priority.
+function tool_target()
+ if active_tool==2 then
+  local q,x,y=plot_ahead()
+  if not q then return "face a plot",x,y end
+  local action="till"
+  if q.s==1 then action=seeds>0 and "plant" or "no seeds"
+  elseif q.s==2 then action="growing"
+  elseif q.s==3 then action="harvest" end
+  return action,q.x+4,q.y+4,q
+ end
+
+ local x,y=p.x+p.dx*10,p.y+p.dy*10
+ for e in all(pests) do
+  if in_swing(e,x,y) then return "strike",x,y end
+ end
+ local tx,ty=flr(x/9)*9,flr(y/9)*9
+ if plot_near(tx,ty) then
+  -- A snapped dig can overlap multiple plots. Highlight the one Farm will use.
+  local q=plot_ahead()
+  if q then return "farm plot",q.x+4,q.y+4,q end
+  return "blocked",x,y
+ end
+ if not terrain_can_till(tx,ty) then return "blocked",x,y end
+ return "dig",tx+4,ty+4
+end
+
+function use_active_tool()
+ local action,x,y,q=tool_target()
+ if active_tool==2 then
+  use_plot(q,action)
+  return
+ end
+ swing_t=10
+ if action=="strike" then
+  local hits=0
+  for i=#pests,1,-1 do
+   if in_swing(pests[i],x,y) then
+    deli(pests,i)
+    hits+=1
+   end
+  end
+  seeds+=hits
+  say(hits==1 and "blight cleared! +1 seed" or "blights cleared! +"..hits.." seeds")
+  sfx(4)
+ elseif action=="dig" then
+  work_ground(x-4,y-4)
+ else
+  say(action=="farm plot" and "tap z for farm, then x" or "clear ground needed")
+  sfx(3)
  end
 end
 
-function use_plot()
- local q=plot_ahead()
+function use_plot(q,action)
  if not q then
   say("face a garden plot")
   sfx(3)
-  return
- end
-
- if q.s==0 then
+ elseif action=="till" then
   q.s=1
-  say("soil tilled")
+  say(seeds>0 and "soil tilled! x to plant" or "soil tilled! find seeds")
   sfx(1)
- elseif q.s==1 then
-  if seeds<=0 then
-   say("no seeds--harvest or defend")
-   sfx(3)
-  else
-   q.s=2 q.age=0 seeds-=1
-   say("seed planted")
-   sfx(2)
-  end
- elseif q.s==2 then
+ elseif action=="no seeds" then
+  say("no seeds--harvest or defend")
+  sfx(3)
+ elseif action=="plant" then
+  q.s=2 q.age=0 seeds-=1
+  say("seed planted")
+  sfx(2)
+ elseif action=="growing" then
   say("still growing")
   sfx(3)
- else
- q.s=1 q.age=0
+ elseif action=="harvest" then
+  q.s=1 q.age=0
   harvest+=1 seeds+=2
   say("harvest! seeds returned")
   sfx(4)
@@ -432,41 +479,7 @@ function update_pests()
  end
 end
 
-function swing_hoe()
- swing_t=10
- local hx=p.x+p.dx*10
- local hy=p.y+p.dy*10
- local hit=false
- for i=#pests,1,-1 do
-  local e=pests[i]
-  if abs(e.x-hx)+abs(e.y-hy)<12 then
-   deli(pests,i)
-   seeds+=1
-   hit=true
-  end
- end
- if hit then
-  say("blight cleared! +1 seed")
-  sfx(4)
- else
-  work_ground(hx,hy)
- end
-end
-
-function work_ground(hx,hy)
- local tx=flr(hx/9)*9
- local ty=flr(hy/9)*9
- if plot_near(tx,ty) then
-  say("that soil is already farmable")
-  sfx(3)
-  return
- end
- if not terrain_can_till(tx,ty) then
-  say("clear ground needed")
-  sfx(3)
-  return
- end
-
+function work_ground(tx,ty)
  local mark,mi=find_mark(tx,ty)
  if not mark then
   mark={x=tx,y=ty,h=0}
@@ -542,9 +555,9 @@ function _draw()
   draw_world()
   rectfill(15,43,112,86,1)
   rect(15,43,112,86,10)
-  print("morning harvest!",33,50,11)
-  print("the farm fights back.",25,62,7)
-  print("z: choose a new world seed",13,75,6)
+  print("morning harvest!",32,50,11)
+  print("the farm fights back.",22,62,7)
+  print("z or x: choose seed",26,75,10)
  else
   draw_world()
  end
@@ -557,19 +570,19 @@ function draw_seed_select()
    if (x+y)%16==0 then pset(x,y,11) end
   end
  end
- print("world seed",44,8,11)
- print("the overworld grows from here",10,17,6)
- rectfill(24,31,103,59,1)
- rect(24,31,103,59,10)
- print("seed",55,36,5)
- print(seed_text(),56,47,10)
- print("same seed = same wild farm",14,67,7)
- print("generates 9 screens:",25,78,6)
- print("routes + biomes",32,87,5)
- print("obstacles + caches",27,95,5)
- print("farm + blight pressure",21,103,5)
- print("lr +/-1  ud +/-100",25,115,7)
- print("z grow  x random",34,122,10)
+ rectfill(5,5,122,122,1)
+ rect(5,5,122,122,10)
+ print("world seed",44,13,11)
+ print("same seed = same wild farm",12,23,7)
+ rectfill(32,34,95,52,0)
+ rect(32,34,95,52,10)
+ print(seed_text(),56,41,10)
+ print("9 screens of wilderness",18,61,7)
+ print("routes + biomes",34,71,6)
+ print("obstacles + caches",28,79,6)
+ print("farm + blight pressure",20,87,6)
+ print("lr +/-1  ud +/-100",28,102,7)
+ print("z grow  x random",32,112,10)
 end
 
 function draw_world()
@@ -583,13 +596,6 @@ function draw_world()
    pset(x+(y%3),y,detail)
   end
  end
-
- -- header
- rectfill(0,0,127,13,1)
- print("#"..seed_text(),2,4,6)
- print((wx+1)..","..(wy+1),27,4,7)
- print("bag:"..seeds,45,4,10)
- print("crop:"..harvest.."/"..goal,76,4,11)
 
  if r.biome==0 then
   -- pond
@@ -618,12 +624,51 @@ function draw_world()
  for e in all(pests) do draw_blight(e) end
  draw_farmer()
 
- if msg_t>0 then
-  rectfill(2,115,125,126,1)
-  print(msg,4,118,7)
- else
-  print("x:"..tool_name().." z:cycle/hold",4,119,5)
+ rectfill(0,0,127,13,1)
+ print("#"..seed_text(),4,4,6)
+ print((wx+1)..","..(wy+1),32,4,7)
+ print("bag:"..seeds,52,4,10)
+ print("crop:"..harvest.."/"..goal,92,4,11)
+ rectfill(0,114,127,127,1)
+ if mode=="overworld" then draw_target() end
+end
+
+function brackets(x,y,c)
+ for dx=-1,1,2 do
+  for dy=-1,1,2 do
+   local a,b=x+dx*5,y+dy*5
+   line(a,b+dy,a-2*dx,b+dy,1)
+   line(a+dx,b,a+dx,b-2*dy,1)
+   line(a,b,a-2*dx,b,c)
+   line(a,b,a,b-2*dy,c)
+  end
  end
+end
+
+function draw_target()
+ local action,x,y,q=tool_target()
+ local ready=action=="dig" or action=="till" or action=="plant" or action=="harvest" or action=="strike"
+ local c=ready and 10 or 6
+ clip(0,14,128,100)
+ if action=="strike" then
+  c=7
+  for e in all(pests) do
+   if in_swing(e,x,y) then brackets(e.x,min(e.y,113),c) end
+  end
+ elseif q or action=="dig" then
+  brackets(x,y,c)
+ else
+  -- Keep the blocked marker visible at the screen edges.
+  x=mid(2,x,125) y=mid(16,y,111)
+  line(x-2,y-2,x+2,y+2,1)
+  line(x-2,y+2,x+2,y-2,1)
+  pset(x,y,7)
+ end
+ clip()
+ print(tool_name(),4,115,11)
+ print((ready and "x:" or "")..action,36,115,c)
+ print("z:"..(active_tool==1 and "farm" or "hoe"),100,115,6)
+ print(msg_t>0 and msg or "hold z: tool belt",4,122,7)
 end
 
 function draw_tool_screen()
@@ -685,10 +730,16 @@ function draw_edges(r)
 end
 
 function draw_plot(q)
- rectfill(q.x,q.y,q.x+8,q.y+8,q.s==0 and 11 or 4)
- if q.s>0 then
-  line(q.x+1,q.y+2,q.x+7,q.y+2,9)
-  line(q.x+1,q.y+5,q.x+7,q.y+5,9)
+ local x,y=q.x,q.y
+ rectfill(x,y,x+8,y+8,4)
+ if q.s==0 then
+  -- Clods on packed earth, long furrows once tilled.
+  line(x+1,y+2,x+2,y+2,9)
+  pset(x+6,y+3,9)
+  line(x+3,y+6,x+4,y+6,9)
+ else
+  line(x+1,y+2,x+7,y+2,9)
+  line(x+1,y+5,x+7,y+5,9)
  end
  if q.s==2 then draw_crop(q.x+4,q.y+5,q.age,crop_col) end
  if q.s==3 then draw_crop(q.x+4,q.y+5,3,crop_col) end

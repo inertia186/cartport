@@ -13,12 +13,12 @@ not a menu between quests.
 
 1. Begin on the seed selector and choose a four-digit world seed.
 2. Enter the center homestead of a generated 3×3 overworld.
-3. Explore for clear ground or use one of the homestead's starting plots.
-4. Tap `Z` until `X` is assigned to Hoe, then work wild terrain into a plot.
-5. Tap `Z` to assign Farm to `X`, then till, plant, and harvest with `X`.
+3. Face one of the brown plots on the homestead and tap `Z` to switch to Farm.
+4. Press `X` to till the soil. When furrows appear, press `X` again to plant.
+5. To expand, use Hoe on clear ground. A newly reclaimed plot is ready to plant.
 6. Crops grow in real time through three visible stages, even while traveling.
 7. Blights enter the homestead and head for planted crops.
-8. Press `X` toward a blight to drive it off.
+8. With Hoe selected, face a blight and press `X` when the prompt says **Strike**.
 9. Harvest the generated crop quota to finish the morning.
 
 ## Seed selector
@@ -71,6 +71,12 @@ switch `X` to Farm and use it normally. Partial hoe progress, created plots,
 and growing crops are stored on their screen and survive travel.
 
 ## Tool belt
+
+The bottom bar shows the current tool, the action in reach, and the tool
+available with a tap of `Z`. Yellow corners mark the ground or plot that
+`X` will work. White corners mark every blight the swing will hit. A strike
+takes priority over digging. Gray corners mark a plot the current tool can't
+work yet, and a cross marks a direction with no usable target.
 
 On the overworld, `X` performs the selected tool action:
 
