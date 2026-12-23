@@ -203,17 +203,16 @@ The answer should remain legible:
 - jump
 - try again smarter
 
-## Current Cart Direction — Glow-Up Rebuild
+## World 1 — Foundations
 
-The current `pixels-progress.p8` is a ground-up cleanup pass, not an incremental patch over the prototype cruft.
+The campaign target is 100 hand-built rooms in ten worlds. The cart currently contains LV1–10. Clearing LV10 returns to LV1 with the same body and zoom. The next loop drops sand more frequently.
 
-Keep the cart centered on:
+Core rules
 - a one-pixel starting body
 - simple platforming: move, jump, fall, retry
 - hazards that add pixels and rotate the body instead of dealing HP damage
 - falling sand that is dangerous in motion but becomes harmless stackable terrain
-- four hand-authored single-screen route families: `N`, `Z`, `M`, then `L`
-- a loop back to `N` after `L`, with sand pressure increasing each loop
+- Each room fits on one screen in MAP. Read the route before zooming in.
 
 The **Level 1 N-family** room is the canonical proof room:
 - three separated vertical chambers
@@ -227,7 +226,45 @@ The **Level 3 M-family** room adds repeated crest/valley handoffs: climb, drop, 
 
 The **Level 4 L-family** room emphasizes a vertical drop into a long lower escape. Growth pressure tests whether the player can descend cleanly, turn the corner, and cross a pressured base route without the body becoming too awkward.
 
-Implementation guardrail: prefer readable, boring PICO-8 Lua over clever systems. The game wants crisp room intent and fair movement more than generalized generation.
+| Level | Route | What to watch |
+| --- | --- | --- |
+| 5 · The Basin | U | Drop down the left, cross under the broad foot of the divider, then climb on the right. Can you turn the corner without touching the pools? |
+| 6 · Hurdles | Reverse Z | Travel left, right, then left. Clear the raised blocks without jumping past the breaks in the shelves. |
+| 7 · The Hook | G | Climb over the roof, drop outside the right edge, then turn back into the pocket. The exit is visible from the wrong side. |
+| 8 · Twin Wells | W | Descend twice and climb twice. The central ridge separates the two low crossings. |
+| 9 · Uphill Switchbacks | Rising zigzag | Cross each band and climb around the end of the solid shelf. The final traverse runs back to the left. |
+| 10 · The Eye | Inward spiral | Take the outside route clockwise. Cross underneath the inner wall, then climb back to the center. |
+
+### Adding a room
+
+Append a record to `rooms` in the [cart](../../pico8/pixels-progress/pixels-progress.p8). Its five rows contain spawn and exit coordinates, solid rectangles, one-way ledges, lava seeds and drip columns. The loader decodes only the current room. All coordinates are in pixels. The floor and exit dimensions are shared. Keep clear space around the spawn for a body carried in from the previous room.
+
+The first four rooms keep their sand timing. The base interval stays at 32 frames through LV10, then drops two frames per subsequent world and five per completed loop, with a minimum of ten before jitter. Check compressed PNG size as the campaign grows. The dedicated map area is still available for packing room records.
+
+### Monkey Lives
+
+The [runner](../../scripts/pixels-monkey.py) appends a [test pilot](../../scripts/pixels-monkey.lua) to a temporary copy of the cart. Each life goes through the game's own button reads and updates. Every recording is replayed using the saved inputs. A replay checks the room, pixel position, body size, try, loop, zoom and clear timer on each frame. The pilots know the intended route and use exact position and velocity. They don't measure human discoverability or visual clarity.
+
+| Mode | Question |
+| --- | --- |
+| `course` | Can PX1 reach every exit without assistance from growth? Disable lava and sand for this geometry check. |
+| `monkey` | Can short random directions, jumps, zooms and restart chords break the cart? The input generator has its own random seed. |
+| `climber` | How far can a pilot get by steering toward landings, holding jumps and retrying missed climbs? |
+| `shaker` | How much does deliberately shedding change the run? Use the same route, but reverse rapidly on the ground while carrying extra cells. |
+| `paired` | Run Climber and Shaker from the same starting seeds with hazards enabled. Their actions can change subsequent random events. |
+
+Run from the repository root. Use a new output directory for each batch.
+
+```sh
+python3 -B scripts/pixels-monkey.py
+python3 -B scripts/pixels-monkey.py --mode paired --seeds 3 --output /tmp/pixels-pairs
+python3 -B scripts/pixels-monkey.py --replay /tmp/pixels-pairs/shaker-1.json
+python3 -B scripts/pixels-monkey.py --mode climber --level 10 --frames 1000
+```
+
+The default run starts at LV1 and stops at the loop or 6,000 frames. `--level` starts the selected room at PX1. A timeout on a route can mean the pilot missed a waypoint. Inspect the replay before changing geometry. In particular, LV3 has a one-pixel drop at each end of its last wide ledge. Test this with the shape you carried through LV2.
+
+In the first World 1 check, Course completed the loop in 4,236 frames. On seeds 1–3, Climber cleared two rooms each time. Shaker completed the loop in 4,491 and 4,430 frames on seeds 1 and 2, then reached LV8 on seed 3. Extending that last run to 9,000 frames reproduced the original 6,000 frames and finished the loop at frame 7,380. All runs replayed. These three seeds give us a specific drop to playtest before expanding World 2.
 
 ### Reading the room
 

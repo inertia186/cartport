@@ -1,6 +1,6 @@
 # Pixel's Progress — Level Layout Doctrine
 
-The main level doctrine for Pixel's Progress: concrete single-room geometry, route grammar, and hazard-placement rules for the N-family (Level 1), Z-family (Level 2), M-family (Level 3), and L-family (Level 4).
+These are the original design sketches for the first four rooms. See [World 1](README.md#world-1--foundations) for the ten playable rooms and [Monkey Lives](README.md#monkey-lives) for repeatable route checks. The coordinates in the cart are authoritative.
 
 The 2026-05-07 glow-up rebuild uses this doctrine as intent, not as a mandate to preserve every old implementation detail. Keep the cart clean, hand-authored, and readable: each room should communicate its route family immediately, and every hazard should support the core burden mechanic of added pixels plus body rotation.
 

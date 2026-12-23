@@ -65,12 +65,29 @@ local c=player.cells[2]
 assert(pget(flr(player.x)+c.x,flr(player.y)+c.y)==14,"attached pixel")
 assert(pget(3,10)!=14,"feedback takes priority")
 flip()
-for i=1,4 do
+assert(#rooms==10,"first world")
+local widths={4,4,3,2,1}
+for i=1,#rooms do
+ assert(room_id==i and loops==0 and #player.cells==2,"room sequence and carry")
+ local data=rooms[i]
+ for j=1,#widths do
+  assert(#split(data[j])%widths[j]==0,"incomplete room record "..i)
+ end
+ for r in all(room.solids) do
+  assert(r[1]>=0 and r[2]>=0 and r[1]+r[3]<=128 and r[2]+r[4]<=128,"solid "..i)
+ end
+ for p in all(room.platforms) do
+  assert(p[1]>=0 and p[1]+p[3]<=128 and p[2]<floor_y,"ledge "..i)
+ end
  _draw()
  local g=room.goal
  assert(pget(g[1]+2,g[2])==11,"exit "..i)
  flip()
- next_room()
+ zoom_level=1
+ clear_room()
+ for tick=1,45 do frame() end
+ assert(zoom_level==1 and not collides_player(),"arrival "..i)
+ zoom_level=0
 end
 assert(room_id==1 and loops==1 and #player.cells==2,"loop keeps body")
 retry_room()
