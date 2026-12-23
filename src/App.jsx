@@ -677,6 +677,7 @@ function GamePlayer({ game, variation, onSelectVariation }) {
 }
 
 function App() {
+  const stageRef = useRef(null);
   const [selectedGameId, setSelectedGameId] = useState(games[0].id);
   const [selectedVariations, setSelectedVariations] = useState(() =>
     Object.fromEntries(
@@ -721,7 +722,10 @@ function App() {
                     key={game.id}
                     type="button"
                     className={`game-list-item${isActive ? ' active' : ''}`}
-                    onClick={() => setSelectedGameId(game.id)}
+                    onClick={() => {
+                      setSelectedGameId(game.id);
+                      requestAnimationFrame(() => stageRef.current?.scrollIntoView({ block: 'nearest' }));
+                    }}
                   >
                     <span className="genre">{game.genre}</span>
                     <strong>{game.title}</strong>
@@ -737,8 +741,8 @@ function App() {
             <article key={selectedGame.id} className="game-card card">
               <div className="game-meta">
                 <div>
-                  <p className="genre">{selectedGame.genre}</p>
                   <h3>{selectedGame.title}</h3>
+                  <p className="genre">{selectedGame.genre}</p>
                   <p className="author">{selectedGame.author}</p>
                 </div>
                 {selectedGame.sourceUrl !== '#' ? (
@@ -748,9 +752,7 @@ function App() {
                 ) : null}
               </div>
 
-              <div className="selected-game-stage" data-game={selectedGame.id}>
-                <CartridgeImage game={selectedGame} />
-
+              <div className="selected-game-stage" data-game={selectedGame.id} ref={stageRef}>
                 <GamePlayer
                   game={selectedGame}
                   variation={selectedVariation}
@@ -762,6 +764,7 @@ function App() {
                   }
                 />
               </div>
+              <CartridgeImage game={selectedGame} />
             </article>
           </div>
         </section>
