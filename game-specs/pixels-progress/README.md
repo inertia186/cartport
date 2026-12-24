@@ -103,7 +103,7 @@ Added pixels may eventually cause:
 ### Current hazard types
 
 - **Lava** falls, settles into terrain surfaces, remains dangerous, and causes pixel growth plus shape rotation on contact.
-- **Sand** falls from random top-screen positions. Falling sand is dangerous, but resting sand becomes harmless stackable terrain. Sand stacks as blocky one-pixel columns; it intentionally does not roll or form granular hills.
+- **Sand** falls from random top-screen positions. Falling sand is dangerous, but resting sand becomes harmless stackable terrain. A grain breaks apart if any player pixel occupies its landing spot. Sand stacks in one-pixel columns without rolling or forming hills.
 
 The final level loops back to the first level, and each completed loop makes sand spawn slightly more frequently.
 

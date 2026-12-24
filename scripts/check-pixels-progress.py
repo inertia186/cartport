@@ -107,6 +107,22 @@ for i=1,33 do
  if player.grounded then break end
 end
 assert(player.grounded and player.y==105,"up lands on first ledge")
+
+-- LV6 Climber seeds 52 and 76 froze when sand settled inside a PX2 body.
+room_id=6
+load_room(room_id)
+player.x,player.y=19.52,78.88
+add(player.cells,{x=-1,y=0})
+sand={{x=18,y=77},{x=19,y=77},{x=20,y=77}}
+update_sand()
+assert(not collides_player(),"sand buried a player cell")
+assert(#sand==1 and solid_at(20,78),"adjacent sand should settle")
+add(sand,{x=20,y=76})
+add(sand,{x=19,y=76})
+update_sand()
+assert(solid_at(20,77) and falling_sand_at(19,78),"stacked and falling sand")
+check_hazards()
+assert(msg=="+1 pixel","falling sand still hurts")
 printh("PIXELS PROGRESS PASS")
 _init=nil _update60=nil _draw=nil
 '''

@@ -524,6 +524,13 @@ function add_lava_pool(x,y)
  while #room.lava>24 do deli(room.lava,1) end
 end
 
+function player_at(x,y)
+ for c in all(player.cells) do
+  if flr(player.x+c.x)==x and flr(player.y+c.y)==y then return true end
+ end
+ return false
+end
+
 function update_sand()
  sand_t-=1
  -- Keep the opening ramp, then increase pressure once per world.
@@ -537,8 +544,9 @@ function update_sand()
   if not s.rest then
    s.y+=1
    if solid_at(s.x,s.y+1) or lava_at(s.x,s.y+1) then
-    s.rest=true
-    s.y=flr(s.y)
+    -- A solid grain inside any body cell would block both axes.
+    if player_at(s.x,s.y) then del(sand,s)
+    else s.rest=true end
     sfx(54)
     puff(s.x,s.y,10)
    end

@@ -75,6 +75,7 @@ for tick=1,limit do
  local x,y=flr(player.x),flr(player.y)
  printh("f "..held.." "..room_id.." "..x.." "..y.." "..#player.cells.." "..tries.." "..loops.." "..zoom_level.." "..clear_t)
  assert(x>=0 and x<128 and y>=0 and y<=120 and #player.cells>0,"body bounds")
+ assert(not collides_player(),"body embedded in terrain")
  if loops>0 or (single and room_id!=start) then break end
 end
 printh("PIXELS MONKEY COMPLETE")
