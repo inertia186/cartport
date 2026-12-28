@@ -135,6 +135,31 @@ const games = [
       src: 'carts/aggreculture/index.html'
     },
     note: 'Generated export path: /carts/aggreculture/index.html'
+  },
+  {
+    id: 'undertow',
+    title: 'Undertow',
+    author: 'Cartport Prototype',
+    genre: 'Salvage Arcade',
+    description:
+      'Nine loads, one tugboat, 90 seconds. Swing a fridge around a buoy, thread a wreck between the rocks, and get the lot back to the west dock before your shift ends.',
+    sourceUrl: 'https://github.com/inertia186/cartport/blob/main/game-specs/undertow/README.md',
+    cartridgeImage: 'carts/undertow.p8.png',
+    cartridgeDownload: {
+      href: 'carts/undertow.p8.png',
+      filename: 'undertow.p8.png',
+      label: '⬇'
+    },
+    cartridgeBlurb:
+      'Steer with the arrows. Tap Z to hook a circled load or cut the cable. Hold X to brake and reel in. Bring the load inside the yellow dock.',
+    status: 'playtest',
+    player: {
+      kind: PLAYER_KIND.localExport,
+      surface: 'iframe',
+      runtime: 'pico8-html-export',
+      src: 'carts/undertow/index.html'
+    },
+    note: 'Generated export path: /carts/undertow/index.html'
   }
 ];
 
