@@ -1,0 +1,30 @@
+start attic
+
+actor player sprite 1
+object lamp sprite 2
+  frame lit 3
+item key sprite 4
+object door sprite 5
+  frame open 6
+
+room attic
+  place player at 30 77
+  place lamp at 47 62
+  place key at 63 86 hidden
+  place door at 93 66
+
+  on light lamp
+    show lamp lit
+    unless has key
+      show key idle
+
+  on take key
+    give key
+
+  on open door
+    unless door is open
+      say player "where did i put that key?"
+
+  on use key with door
+    show door open
+    say player "just in time for the last boat."

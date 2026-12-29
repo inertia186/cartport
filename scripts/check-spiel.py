@@ -16,7 +16,8 @@ class ShowcaseTests(unittest.TestCase):
     def test_displayed_sources_match_installed_demos(self):
         snapshots = Path(__file__).resolve().parents[1] / "src" / "spiel"
         with tempfile.TemporaryDirectory() as tmp:
-            for demo, names in (("ride", ["riverbank", "kitchen"]), ("station", ["station"])):
+            for demo, names in (("ride", ["riverbank", "kitchen"]), ("station", ["station"]),
+                                ("lamp", ["lamp"])):
                 folder = Path(tmp) / demo
                 subprocess.run([sys.executable, "-m", "spiel", "example", demo, folder],
                                check=True, timeout=10)

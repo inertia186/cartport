@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import riverbank from './spiel/riverbank.spiel?raw';
 import kitchen from './spiel/kitchen.spiel?raw';
 import station from './spiel/station.spiel?raw';
+import lamp from './spiel/lamp.spiel?raw';
 
 const PLAYTEST_WIDTH = 256;
 const PLAYTEST_HEIGHT = 160;
@@ -166,6 +167,7 @@ const games = [
   }
 ];
 
+const spielerNotes = 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md#try-the-first-two-sketches';
 const spielDemos = [
   {
     id: 'spieler',
@@ -173,6 +175,7 @@ const spielDemos = [
     genre: 'Rooms & events',
     description: 'Climb the riverbank stairs and wave from the kitchen window as the next boat goes by.',
     scripts: { riverbank, kitchen },
+    sourceUrl: spielerNotes,
     cartridgeImage: 'carts/spieler.p8.png',
     cartridgeDownload: {
       href: 'carts/spieler.p8.png',
@@ -194,6 +197,7 @@ const spielDemos = [
     genre: 'Dialogue & items',
     description: 'Ask the porter about your missing suitcase between train announcements.',
     scripts: { station },
+    sourceUrl: spielerNotes,
     cartridgeImage: 'carts/spieler-station.p8.png',
     cartridgeDownload: {
       href: 'carts/spieler-station.p8.png',
@@ -207,6 +211,29 @@ const spielDemos = [
       surface: 'iframe',
       runtime: 'pico8-html-export',
       src: 'carts/spieler-station/index.html'
+    }
+  },
+  {
+    id: 'spieler-lamp',
+    title: 'The Last Boat',
+    genre: 'First adventure',
+    description: 'The last boat is leaving and you’re locked in the attic. Can you find the key in time?',
+    scripts: { lamp },
+    sourceLabel: 'Tutorial',
+    sourceUrl: 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/getting-started.md',
+    cartridgeImage: 'carts/spieler-lamp.p8.png',
+    cartridgeDownload: {
+      href: 'carts/spieler-lamp.p8.png',
+      filename: 'spieler-lamp.p8.png',
+      label: '⬇'
+    },
+    cartridgeBlurb:
+      'Use left/right to pick a target and Z to act. Press X to select a carried item, then Z to use it on the target.',
+    player: {
+      kind: PLAYER_KIND.localExport,
+      surface: 'iframe',
+      runtime: 'pico8-html-export',
+      src: 'carts/spieler-lamp/index.html'
     }
   }
 ];
@@ -755,7 +782,7 @@ function SpielIntro() {
       <h2>SPIEL</h2>
       <p>
         Write a PICO-8 adventure in <code>.spiel</code> files. The compiler turns your
-        scenes into cartridge data. Both demos run on the same engine, <strong>Spieler</strong>.
+        scenes into cartridge data. These demos share the same engine, <strong>Spieler</strong>.
       </p>
       <a href="https://github.com/inertia186/spiel/blob/v0.1.0/docs/language/SPIEL.md" target="_blank" rel="noreferrer">
         Language guide ↗
@@ -784,9 +811,7 @@ function App() {
   const [shelfGame, setShelfGame] = useState(games[0]);
   const [demo, setDemo] = useState(spielDemos[0]);
   const selectedGame = isSpiel ? demo : shelfGame;
-  const designNotes = isSpiel
-    ? 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md#try-the-first-two-sketches'
-    : selectedGame.sourceUrl;
+  const designNotes = selectedGame.sourceUrl;
 
   useEffect(() => {
     const onHashChange = () => setIsSpiel(window.location.hash === '#spiel');
@@ -874,7 +899,7 @@ function App() {
                 </div>
                 {designNotes !== '#' ? (
                   <a href={designNotes} target="_blank" rel="noreferrer">
-                    Design notes
+                    {selectedGame.sourceLabel ?? 'Design notes'}
                   </a>
                 ) : null}
               </div>
