@@ -83,15 +83,15 @@ then pick up exactly where he left off about his knees.
 
 ## The first adventure for Spieler
 
-Write this adventure in [SPIEL](../spiel/SPIEL.md) and run
-it with [Spieler](../spiel/SPIELER.md), our SCUMM-inspired
+Write this adventure in [SPIEL](https://github.com/inertia186/spiel/blob/v0.1.0/docs/language/SPIEL.md) and run
+it with [Spieler](https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md), our SCUMM-inspired
 PICO-8 adventure engine. Other games should be able to use Spieler with
 their own rooms, actors, art and scripts.
 
-Let [the kitchen](../spiel/examples/ride/kitchen.spiel)
-and [the riverbank](../spiel/examples/ride/riverbank.spiel)
+Let [the kitchen](https://github.com/inertia186/spiel/blob/v0.1.0/src/spiel/examples/ride/kitchen.spiel)
+and [the riverbank](https://github.com/inertia186/spiel/blob/v0.1.0/src/spiel/examples/ride/riverbank.spiel)
 refer to the same window.
-The [scene compiler](../spiel/PRECOMPILER.md#compiling-scenes) builds both views
+The [scene compiler](https://github.com/inertia186/spiel/blob/v0.1.0/docs/compiler/PRECOMPILER.md#compiling-scenes) builds both views
 from one drawing. Open it upstairs, then ride past again and see it
 standing open from the river.
 

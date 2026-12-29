@@ -13,3 +13,7 @@ dist/
 # PICO-8/macOS local noise
 pico8/.DS_Store
 /pico8/spieler/build/
+
+# Python tooling
+.venv/
+__pycache__/

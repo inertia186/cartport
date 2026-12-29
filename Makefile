@@ -1,5 +1,6 @@
 PICO8_BIN ?= /Applications/PICO-8.app/Contents/MacOS/pico8
 CART ?= pixels-progress
+SPIEL_PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 CART_DIR := pico8/$(CART)
 CART_FILE := $(CART_DIR)/$(CART).p8
@@ -31,7 +32,9 @@ run: check-pico8 check-cart
 
 .PHONY: spieler-lives
 spieler-lives: check-pico8
-	PICO8_BIN="$(PICO8_BIN)" python3 -B scripts/spieler_monkey.py $(if $(SPIELER_DEMO),--demo $(SPIELER_DEMO))
+	@for demo in $(if $(SPIELER_DEMO),$(SPIELER_DEMO),ride station); do \
+		PICO8_BIN="$(PICO8_BIN)" "$(SPIEL_PYTHON)" -B -m spiel test --demo "$$demo" || exit 1; \
+	done
 
 ifneq ($(filter spieler spieler-station,$(CART)),)
 SPIELER_DEMO := $(if $(filter spieler-station,$(CART)),station,ride)
@@ -39,21 +42,21 @@ CART_FILE := pico8/spieler/build/$(SPIELER_DEMO).p8
 .PHONY: build-spieler
 check-cart: build-spieler
 build-spieler:
-	python3 -B scripts/spieler.py $(SPIELER_DEMO)
+	"$(SPIEL_PYTHON)" -B -m spiel build $(SPIELER_DEMO) -o "$(CART_FILE)"
 endif
 
 ifeq ($(CART),oscillarium)
 .PHONY: pack-oscillarium
 run export-png export-html: pack-oscillarium
 pack-oscillarium: check-cart
-	python3 -B scripts/oscillarium_exhibits.py
+	"$(SPIEL_PYTHON)" -B scripts/oscillarium_exhibits.py
 endif
 
 ifeq ($(CART),feynjong)
 .PHONY: pack-feynjong
 run export-png export-html: pack-feynjong
 pack-feynjong: check-cart
-	python3 -B scripts/feynjong_deals.py
+	"$(SPIEL_PYTHON)" -B scripts/feynjong_deals.py
 endif
 
 ifeq ($(CART),oubliette)

@@ -1,0 +1,2 @@
+# SPIEL 0.1.0. Game-specific packers stay in this repository.
+inertia186-spiel @ git+https://github.com/inertia186/spiel.git@8cfde8c6a0b69848fce6b822823eaad6ca51572f

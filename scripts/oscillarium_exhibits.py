@@ -3,10 +3,7 @@ import json
 from pathlib import Path
 import re
 
-if __package__:
-    from . import spiel
-else:
-    import spiel
+import spiel
 
 cart = Path(__file__).resolve().parents[1] / "pico8/oscillarium/oscillarium.p8"
 
@@ -64,4 +61,4 @@ def packed_cart(source):
 
 
 if __name__ == "__main__":
-    spiel.main(cart, packed_cart)
+    spiel.pack_main(cart, packed_cart)

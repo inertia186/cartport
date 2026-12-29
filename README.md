@@ -2,6 +2,10 @@
 
 Cartport is a simple single-page app for browsing and playing curated pico-8 games in the browser.
 
+For the native adventure demos, Monkey Lives, Feynjong and Oscillarium,
+[install the pinned SPIEL tools](game-specs/spiel/README.md). The static
+site uses the checked-in exports and needs only the Node build.
+
 ## Inspiration
 
 This project is loosely inspired by Anthony Martin's 2023 concept post, **"Idea: GameSeed Studio"**:

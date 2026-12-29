@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import riverbank from '../game-specs/spiel/examples/ride/riverbank.spiel?raw';
-import kitchen from '../game-specs/spiel/examples/ride/kitchen.spiel?raw';
-import station from '../game-specs/spiel/examples/station.spiel?raw';
+import riverbank from './spiel/riverbank.spiel?raw';
+import kitchen from './spiel/kitchen.spiel?raw';
+import station from './spiel/station.spiel?raw';
 
 const PLAYTEST_WIDTH = 256;
 const PLAYTEST_HEIGHT = 160;
@@ -757,7 +757,7 @@ function SpielIntro() {
         Write a PICO-8 adventure in <code>.spiel</code> files. The compiler turns your
         scenes into cartridge data. Both demos run on the same engine, <strong>Spieler</strong>.
       </p>
-      <a href="https://github.com/inertia186/cartport/blob/main/game-specs/spiel/SPIEL.md" target="_blank" rel="noreferrer">
+      <a href="https://github.com/inertia186/spiel/blob/v0.1.0/docs/language/SPIEL.md" target="_blank" rel="noreferrer">
         Language guide ↗
       </a>
     </div>
@@ -785,7 +785,7 @@ function App() {
   const [demo, setDemo] = useState(spielDemos[0]);
   const selectedGame = isSpiel ? demo : shelfGame;
   const designNotes = isSpiel
-    ? 'https://github.com/inertia186/cartport/blob/main/game-specs/spiel/SPIELER.md#try-the-first-two-sketches'
+    ? 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md#try-the-first-two-sketches'
     : selectedGame.sourceUrl;
 
   useEffect(() => {

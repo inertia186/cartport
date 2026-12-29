@@ -12,6 +12,19 @@ import oscillarium_exhibits
 import spiel
 
 
+class ShowcaseTests(unittest.TestCase):
+    def test_displayed_sources_match_installed_demos(self):
+        snapshots = Path(__file__).resolve().parents[1] / "src" / "spiel"
+        with tempfile.TemporaryDirectory() as tmp:
+            for demo, names in (("ride", ["riverbank", "kitchen"]), ("station", ["station"])):
+                folder = Path(tmp) / demo
+                subprocess.run([sys.executable, "-m", "spiel", "example", demo, folder],
+                               check=True, timeout=10)
+                for name in names:
+                    file = f"{name}.spiel"
+                    self.assertEqual((folder / file).read_bytes(), (snapshots / file).read_bytes(), file)
+
+
 class PackTestCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -24,8 +37,7 @@ class PackTestCase(unittest.TestCase):
             shutil.copyfile(self.packer.cart.with_name(name), self.cart.with_name(name))
         self.driver = root / "scripts" / Path(self.packer.__file__).name
         self.driver.parent.mkdir()
-        for module in (spiel, self.packer):
-            shutil.copyfile(module.__file__, self.driver.with_name(Path(module.__file__).name))
+        shutil.copyfile(self.packer.__file__, self.driver)
 
     def build(self, *args, error=None):
         before = self.cart.read_bytes()
