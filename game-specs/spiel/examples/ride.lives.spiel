@@ -1,0 +1,29 @@
+life wave_back
+  tap right
+  expect target stairs
+  tap z
+  expect room kitchen
+  tap z
+  expect frame window open
+  tap down
+  expect verb wave
+  tap z
+  expect flag wave_pending true
+  wait 173 ticks
+  expect visible kid true
+  expect flag waved_back false
+  wait 40 ticks
+  expect flag waved_back true
+  expect flag wave_pending false
+  wait 32 ticks
+  expect visible kid false
+
+  # Queue a second greeting and leave before the next boat.
+  tap z
+  expect flag wave_pending true
+  tap right
+  tap z
+  expect room riverbank
+  expect frame window open
+  expect flag wave_pending false
+  expect flag waved_back true

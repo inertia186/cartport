@@ -78,6 +78,49 @@ code lengths from the exported PNG headers.
 | Ride | 3,261 | 4,604 bytes | 1–6, 16–18 |
 | Station | 2,317 | 3,604 bytes | 1–5 |
 
+## Monkey Lives
+
+A life starts the game from scratch and drives it through the player's
+controls. Run both demos with `make spieler-lives`. Add `CART=spieler`
+for The Ride alone or `CART=spieler-station` for The Station.
+
+Each demo gets two kinds of playtester.
+
+- **A scripted player** follows a [test script](SPIEL.md#writing-a-life)
+  and checks the results at specific ticks. [The Ride](examples/ride.lives.spiel)
+  checks the child's reply and what happens when you leave early.
+  [The Station](examples/station.lives.spiel) checks both interruptions.
+- **A monkey** tries random presses, holds, chords and releases for 360
+  ticks. Its own random stream keeps the buttons independent of random
+  draws in the game. The runner reports which rooms each life reached.
+
+The [runner](../../scripts/spieler_monkey.py) prints the directory where
+it saves each JSON recording. To run ten seeds and revisit one of them,
+choose a new output directory outside version control.
+
+```sh
+python3 -B scripts/spieler_monkey.py --demo ride --seeds 10 --frames 600 --output .tmp/boats
+python3 -B scripts/spieler_monkey.py --replay .tmp/boats/ride-monkey-7.json
+```
+
+The scripted lives run once at the first seed. Random lives use consecutive
+seeds starting at `--first-seed` (default 1, maximum 32767). For another
+Spieler game, pass `--cart game.p8` and optionally `--lives game.lives.spiel`.
+Supply the same compiled cart with `--cart` on replay.
+
+The [test driver](../../pico8/common/spieler-lives.lua) runs in a temporary
+copy of the cart. It calls the real update and draw functions each tick,
+checks the active room, controls, tasks and timers, and records the seed,
+button masks and observed state. The runner starts a fresh PICO-8 process
+for every replay, checks the cartridge's SHA-256 fingerprint and reports
+the first differing tick or failed expectation. A failing run leaves its
+inputs and any captured states in the recording directory.
+
+Test code and tapes use space only in the temporary cart. The driver
+models `btnp` on press edges and the clock at 30 ticks per second.
+These checks cover game state. Visual presentation and whether a player
+can discover a solution still need playtesting.
+
 ## Design
 
 An author should be able to write a second adventure without editing

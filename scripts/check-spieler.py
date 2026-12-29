@@ -1,4 +1,5 @@
 """Compile the example stories and drive their native PICO-8 input loops."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -6,6 +7,7 @@ import tempfile
 import unittest
 
 from spieler import DEMOS, ENGINE, EXAMPLES, cartridge, compile_story
+from spieler_monkey import lives, monkey, record_life, replay
 
 PICO8 = os.getenv("PICO8_BIN", "/Applications/PICO-8.app/Contents/MacOS/pico8")
 HELPERS = """
@@ -34,6 +36,47 @@ _init=nil _update=nil _draw=nil
 
 
 class SpielerTests(unittest.TestCase):
+    def test_lives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for demo in DEMOS:
+                cart = cartridge(demo)
+                self.assertNotIn("spieler lives complete", cart)
+                routes = lives(EXAMPLES / f"{demo}.lives.spiel")
+                routes["monkey"] = monkey(1, 360), []
+                for name, (inputs, checks) in routes.items():
+                    with self.subTest(demo=demo, life=name):
+                        path = Path(tmp) / f"{demo}-{name}.json"
+                        result = record_life(path, cart, demo, name, 1, inputs, checks)
+                        self.assertEqual(json.loads(path.read_text()), result)
+                        self.assertEqual(len(result["states"]), len(inputs))
+
+    def test_replay_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "life.json"
+            ride = cartridge("ride")
+            record = record_life(path, ride, "ride", "stairs", 3, [2, 0, 16], [])
+            with self.assertRaisesRegex(ValueError, "different Spieler cartridge"):
+                replay(cartridge("station"), record)
+            with self.assertRaisesRegex(ValueError, "Invalid button tape"):
+                replay(ride, dict(record, inputs=[64]))
+            with self.assertRaisesRegex(ValueError, "tick 3 expected room=riverbank"):
+                replay(ride, dict(record, checks=[[3, "room", "riverbank", "test"]]))
+            record["states"][1]["room"] = "changed"
+            with self.assertRaisesRegex(ValueError, "diverged on tick 2"):
+                replay(ride, record)
+
+    def test_life_syntax(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.spiel"
+            path.write_text("life test\n  tap right z\n  wait 2 ticks\n  expect room kitchen\n")
+            self.assertEqual(lives(path)["test"][0], [18, 0, 0, 0])
+            with self.assertRaisesRegex(ValueError, "unknown declaration"):
+                compile_story([path])
+            for step in ("tap jump", "tap x x", "wait 4097 ticks", "expect room kitchen"):
+                path.write_text(f"life test\n  {step}\n")
+                with self.assertRaisesRegex(ValueError, "input.spiel:2"):
+                    lives(path)
+
     def test_sources(self):
         paths = [EXAMPLES / f for f in DEMOS["ride"]]
         for order in (paths, reversed(paths)):

@@ -250,6 +250,38 @@ brown suitcase." If the train arrives during that line, the announcement
 waits for the player to finish reading. When the announcer finishes,
 the next instruction is `give suitcase`.
 
+## Writing a life
+
+Keep [Monkey Lives](SPIELER.md#monkey-lives) in a separate
+`.lives.spiel` file. The test runner reads these files. The story
+compiler rejects test instructions so they cannot ship with a game.
+
+```text
+life upstairs
+  tap right
+  expect target stairs
+  tap z
+  expect room kitchen
+  wait 177 ticks
+  expect visible kid false
+  wait 2 ticks
+  expect visible kid true
+```
+
+Each `life NAME` starts a fresh game. Give it a unique name other than
+`monkey`, at least one expectation and at most 4096 ticks.
+
+- `tap BUTTON ...` presses all listed buttons together for one tick
+  and releases them for one tick. Use `left`, `right`, `up`, `down`, `z` or `x`.
+- `wait N ticks` advances the game with all buttons released.
+- `expect FIELD VALUE` checks the last completed tick without advancing
+  time. Try `room`, `target`, `verb`, `item`, `speaker`, `page`, `choice`
+  or `saved_choice`. Choice numbers start at 1.
+- `expect FIELD NAME VALUE` checks a named property. Use `frame` with
+  a pose name, or `visible`, `has`, `taken` and `flag` with `true` or
+  `false`. Flags used by the story start out false. An unknown name
+  or absent field fails the check.
+
 ## Checks for the first implementation
 
 Report errors with source file, line, offending name and reason. Check

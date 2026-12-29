@@ -15,6 +15,7 @@ help:
 	@echo
 	@echo "Targets:"
 	@echo "  make run CART=<slug>         Open a cart in PICO-8"
+	@echo "  make spieler-lives           Record and replay both Spieler demos"
 	@echo "  make export-html CART=<slug> Export HTML5 build into public/carts/<slug>/"
 	@echo "  make export-png CART=<slug>  Export cartridge PNG (.p8.png) into public/carts/<slug>/"
 	@echo "  make clean-export CART=<slug> Remove one exported cart directory"
@@ -27,6 +28,10 @@ help:
 
 run: check-pico8 check-cart
 	"$(PICO8_BIN)" -run "$(CART_FILE)"
+
+.PHONY: spieler-lives
+spieler-lives: check-pico8
+	PICO8_BIN="$(PICO8_BIN)" python3 -B scripts/spieler_monkey.py $(if $(SPIELER_DEMO),--demo $(SPIELER_DEMO))
 
 ifneq ($(filter spieler spieler-station,$(CART)),)
 SPIELER_DEMO := $(if $(filter spieler-station,$(CART)),station,ride)

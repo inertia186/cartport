@@ -16,6 +16,9 @@ when the game needs to interpret scenes during play.
   cartridge data and which parts of a cart each tool can change.
 - [Spieler](SPIELER.md) describes the optional runtime, including
   how it remembers a room, interrupts dialogue and resumes a script.
+- [Monkey Lives](SPIELER.md#monkey-lives) tests Spieler stories with
+  seeded button presses and playthroughs written in SPIEL. Each life
+  gets a recording that can be replayed in native PICO-8.
 
 ## Examples
 
