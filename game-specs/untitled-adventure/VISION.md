@@ -83,15 +83,15 @@ then pick up exactly where he left off about his knees.
 
 ## The first adventure for Spieler
 
-Write this adventure in [SPIEL](https://github.com/inertia186/spiel/blob/v0.1.0/docs/language/SPIEL.md) and run
-it with [Spieler](https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md), our SCUMM-inspired
+Write this adventure in [SPIEL](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/language/SPIEL.md) and run
+it with [Spieler](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/engines/SPIELER.md), our SCUMM-inspired
 PICO-8 adventure engine. Other games should be able to use Spieler with
 their own rooms, actors, art and scripts.
 
-Let [the kitchen](https://github.com/inertia186/spiel/blob/v0.1.0/src/spiel/examples/ride/kitchen.spiel)
-and [the riverbank](https://github.com/inertia186/spiel/blob/v0.1.0/src/spiel/examples/ride/riverbank.spiel)
+Let [the kitchen](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/src/spiel/examples/ride/kitchen.spiel)
+and [the riverbank](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/src/spiel/examples/ride/riverbank.spiel)
 refer to the same window.
-The [scene compiler](https://github.com/inertia186/spiel/blob/v0.1.0/docs/compiler/PRECOMPILER.md#compiling-scenes) builds both views
+The [scene compiler](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/compiler/PRECOMPILER.md#compiling-scenes) builds both views
 from one drawing. Open it upstairs, then ride past again and see it
 standing open from the river.
 

@@ -1,22 +1,35 @@
 actor kid sprite 4
   animation wave every 5 ticks frames 5 6 5 6
 
+item pie sprite 19
+
 flag wave_pending
 flag waved_back
+flag pie_noticed
 
 room kitchen
-  place player at 40 40
+  walk from 24 to 55
+  place player at 24 39
   place window at 48 24
+  place pie at 64 37
   place kid at 8 80 hidden
-  place stairs at 24 56
+  place stairs at 19 52
 
   every 180 ticks emit boat_passes
 
-  on open window
-    show window open
+  on open window within 15
+    if window is idle
+      show window open
 
-  on wave window
-    unless window is open
+  on use pie with window within 15
+    if window is idle
+      say player "i'll have to open it first."
+      stop
+    remove pie
+    show window with_pie
+
+  on wave window within 15
+    if window is idle
       say player "all i can see is me waving."
       stop
     play player wave
@@ -30,16 +43,36 @@ room kitchen
       play kid wave
       wait kid
       set waved_back
+    if window is with_pie
+      unless pie_noticed
+        set pie_noticed
+        say kid "that's funny. that pie's been missing for twenty years."
     move kid to 112 80 over 32 ticks
     hide kid
 
-  on look window
+  on look window within 15
+    if pie_noticed
+      say player "twenty years? it's still warm."
+      stop
+    if window is with_pie
+      say player "let's see if anyone notices."
+      stop
     if waved_back
       say player "i wonder if he'll get off too."
     else
       say player "another boat will be along."
 
-  on descend stairs
+  on examine pie within 13
+    if has wrench
+      say player "a perfect apple pie. bolted to the counter. my wrench might fit."
+    else
+      say player "a perfect apple pie. bolted to the counter. same bolts as the dock lamp."
+
+  on use wrench with pie within 13
+    give pie
+    say player "the pie comes loose. the steam comes with it."
+
+  on descend stairs within 13
     go riverbank
 
   on leave

@@ -2,23 +2,37 @@
 start riverbank
 
 actor player sprite 1
+  animation walk every 4 ticks frames 7 1 8 1
   animation wave every 5 ticks frames 2 3 2 3
 
 object window sprite 16
   frame open 17
+  frame with_pie 21
 
 object stairs sprite 18
+item wrench sprite 20
 
 room riverbank
-  place player at 12 104
+  walk from 6 to 44
+  place player at 12 100
   place window at 88 16
-  place stairs at 72 80
+  place stairs at 50 98
+  place wrench at 1 97
 
   on look window
+    if has pie
+      say player "i can still smell the pie. oh. it's in my pocket."
+      stop
+    if window is with_pie
+      say player "from here it looks like it's been there forever."
+      stop
     if window is open
       say player "i can smell the pie from here."
     else
       say player "somebody's home."
 
-  on climb stairs
+  on climb stairs within 8
     go kitchen
+
+  on take wrench within 8
+    give wrench

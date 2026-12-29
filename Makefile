@@ -46,13 +46,13 @@ build-spieler:
 	"$(SPIEL_PYTHON)" -B -m spiel build $(SPIELER_DEMO) -o "$(CART_FILE)"
 endif
 
-# SPIEL 0.1.0 ships the tutorial without a label. Keep the original build
+# SPIEL ships the tutorial without a label. Keep the original build
 # intact for Monkey Lives and add Cartport's cover only to the exports.
 ifeq ($(CART),spieler-lamp)
 EXPORT_CART := pico8/spieler/build/last-boat.p8
 export-html export-png: $(EXPORT_CART)
 $(EXPORT_CART): check-cart pico8/spieler/lamp.label
-	awk '{print} /^-- the last boat$$/ {print "-- spieler tutorial V0.1.0"}' "$(CART_FILE)" > "$@"
+	awk '{print} /^-- the last boat$$/ {print "-- spieler tutorial 00d85b8"}' "$(CART_FILE)" > "$@"
 	cat pico8/spieler/lamp.label >> "$@"
 endif
 

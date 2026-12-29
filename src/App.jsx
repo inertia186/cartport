@@ -167,13 +167,14 @@ const games = [
   }
 ];
 
-const spielerNotes = 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/engines/SPIELER.md#try-the-first-two-sketches';
+const spielDocs = 'https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs';
+const spielerNotes = `${spielDocs}/engines/SPIELER.md#try-the-first-two-sketches`;
 const spielDemos = [
   {
     id: 'spieler',
     title: 'The Ride',
-    genre: 'Rooms & events',
-    description: 'Climb the riverbank stairs and wave from the kitchen window as the next boat goes by.',
+    genre: 'Walking & puzzles',
+    description: 'Walk along the riverbank and climb to the kitchen. Wave to a passing boat and find out why the apple pie is bolted down.',
     scripts: { riverbank, kitchen },
     sourceUrl: spielerNotes,
     cartridgeImage: 'carts/spieler.p8.png',
@@ -183,7 +184,7 @@ const spielDemos = [
       label: '⬇'
     },
     cartridgeBlurb:
-      'Left/right picks a target, up/down picks an action and Z confirms or advances dialogue.',
+      'Walk with left/right. Use up/down to choose a nearby action and X to cycle through carried items. Press Z to act, use an item or advance dialogue.',
     player: {
       kind: PLAYER_KIND.localExport,
       surface: 'iframe',
@@ -220,7 +221,7 @@ const spielDemos = [
     description: 'The last boat is leaving and you’re locked in the attic. Can you find the key in time?',
     scripts: { lamp },
     sourceLabel: 'Tutorial',
-    sourceUrl: 'https://github.com/inertia186/spiel/blob/v0.1.0/docs/getting-started.md',
+    sourceUrl: `${spielDocs}/getting-started.md`,
     cartridgeImage: 'carts/spieler-lamp.p8.png',
     cartridgeDownload: {
       href: 'carts/spieler-lamp.p8.png',
@@ -784,7 +785,7 @@ function SpielIntro() {
         Write a PICO-8 adventure in <code>.spiel</code> files. The compiler turns your
         scenes into cartridge data. These demos share the same engine, <strong>Spieler</strong>.
       </p>
-      <a href="https://github.com/inertia186/spiel/blob/v0.1.0/docs/language/SPIEL.md" target="_blank" rel="noreferrer">
+      <a href={`${spielDocs}/language/SPIEL.md`} target="_blank" rel="noreferrer">
         Language guide ↗
       </a>
     </div>
