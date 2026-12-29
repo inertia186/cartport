@@ -34,8 +34,8 @@ def table_span(lines, name):
     return start, end
 
 
-def pack_tables(source, root, programs, packers):
-    """Each registered packer reads an asset and returns Lua table entries."""
+def pack_tables(source, root, programs, packers, *, require_all=False):
+    """Run requested packers in registration order so tables can share names."""
     root = root.resolve()
     lines = source.splitlines(keepends=True)
     text = [line.rstrip("\r\n") for line in lines]
@@ -45,8 +45,15 @@ def pack_tables(source, root, programs, packers):
     last = next((i for i in range(first, len(text))
                  if re.fullmatch(r"__[a-z0-9_]+__", text[i])), len(text))
     lua = text[first:last]
+    requests = list(instructions(programs))
+    if require_all:
+        missing = packers.keys() - {output for _, _, output in requests}
+        if missing:
+            raise ValueError("missing pack output: " + ", ".join(sorted(missing)))
+
     edits = []
-    for location, path, output in instructions(programs):
+    order = {name: i for i, name in enumerate(packers)}
+    for location, path, output in sorted(requests, key=lambda r: order.get(r[2], -1)):
         try:
             if output not in packers:
                 raise ValueError(f"unknown output {output!r}")

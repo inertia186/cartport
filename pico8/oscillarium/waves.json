@@ -1,0 +1,10 @@
+[
+  {"name": "low",   "frequency": 1, "amplitude": 18, "phase": 0},
+  {"name": "high",  "frequency": 3, "amplitude": 10, "phase": 0},
+  {"name": "phase", "frequency": 2, "amplitude": 12, "phase": 0.25},
+  {"name": "wide",  "frequency": 1, "amplitude": 14, "phase": 0.5},
+  {"name": "tiny4", "frequency": 4, "amplitude": 7,  "phase": 0.125},
+  {"name": "slow2", "frequency": 2, "amplitude": 18, "phase": 0.5},
+  {"name": "fifth", "frequency": 5, "amplitude": 6,  "phase": 0},
+  {"name": "drift", "frequency": 1, "amplitude": 10, "phase": 0.125}
+]

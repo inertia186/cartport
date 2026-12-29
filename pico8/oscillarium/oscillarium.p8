@@ -14,6 +14,7 @@ waves={
  {id=7,n="fifth",f=5,a=6,p=0},
  {id=8,n="drift",f=1,a=10,p=.125}
 }
+-- end waves
 
 puzzles={
  {name="wiggle",ans={1,2},say="welcome to the oscill-arium"},
@@ -25,6 +26,7 @@ puzzles={
  {name="garden",ans={3,6},say="phase is how waves gossip"},
  {name="drift",ans={8,7},say="a quiet wave with a bright edge"}
 }
+-- end puzzles
 
 mode="comp" -- comp | shell | top
 shell=2 -- 1 top, 2 bottom

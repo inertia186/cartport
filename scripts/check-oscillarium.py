@@ -4,8 +4,11 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-root = Path(__file__).resolve().parents[1]
-source = (root / "pico8/oscillarium/oscillarium.p8").read_text()
+from oscillarium_exhibits import cart as game, packed_cart
+
+source = game.read_text(encoding="utf-8")
+if packed_cart(source) != source:
+    raise SystemExit("Stale exhibits. Run make pack-oscillarium CART=oscillarium")
 code, assets = source.split("__sfx__")
 checks = r'''
 local key

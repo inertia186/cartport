@@ -1,4 +1,4 @@
-"""Exercise SPIEL's pack-only build against disposable copies of Feynjong."""
+"""Exercise SPIEL's pack-only builds against disposable cartridge copies."""
 import json
 from pathlib import Path
 import shutil
@@ -8,23 +8,23 @@ import tempfile
 import unittest
 
 import feynjong_deals
+import oscillarium_exhibits
 import spiel
 
 
-class PackTests(unittest.TestCase):
+class PackTestCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        self.cart = root / "pico8/feynjong/feynjong.p8"
+        self.cart = root / "pico8" / self.packer.cart.parent.name / self.packer.cart.name
         self.cart.parent.mkdir(parents=True)
         self.program = self.cart.with_suffix(".spiel")
-        self.asset = self.cart.with_name("deals.json")
-        for file in (self.cart, self.program, self.asset):
-            shutil.copyfile(feynjong_deals.cart.with_name(file.name), file)
-        self.driver = root / "scripts/feynjong_deals.py"
+        for name in (self.cart.name, self.program.name, *self.assets):
+            shutil.copyfile(self.packer.cart.with_name(name), self.cart.with_name(name))
+        self.driver = root / "scripts" / Path(self.packer.__file__).name
         self.driver.parent.mkdir()
-        for module in (spiel, feynjong_deals):
+        for module in (spiel, self.packer):
             shutil.copyfile(module.__file__, self.driver.with_name(Path(module.__file__).name))
 
     def build(self, *args, error=None):
@@ -38,6 +38,15 @@ class PackTests(unittest.TestCase):
             self.assertIn(error, result.stderr)
             self.assertNotIn("Traceback", result.stderr)
             self.assertEqual(self.cart.read_bytes(), before)
+
+
+class PackTests(PackTestCase):
+    packer = feynjong_deals
+    assets = ("deals.json",)
+
+    def setUp(self):
+        super().setUp()
+        self.asset = self.cart.with_name("deals.json")
 
     def test_rebuild_only_deals(self):
         original = self.cart.read_bytes()
@@ -109,6 +118,53 @@ class PackTests(unittest.TestCase):
             result = spiel.pack_tables(source.replace("\n", newline), self.cart.parent,
                                        [self.program, other], packers)
             self.assertEqual(result, expected.replace("\n", newline))
+
+
+class ExhibitTests(PackTestCase):
+    packer = oscillarium_exhibits
+    assets = ("waves.json", "puzzles.json")
+
+    def test_rebuild_both_tables(self):
+        original = self.cart.read_bytes()
+        self.build("--check")
+        stale = original.replace(b'n="low"', b'n="old"').replace(b'ans={1,2}', b'ans={2,3}')
+        self.cart.write_bytes(stale)
+        self.build("--check", error="stale SPIEL data")
+        self.build()
+        self.assertEqual(self.cart.read_bytes(), original)
+        self.build("--check")
+
+    def test_named_pairs_follow_card_order(self):
+        waves = self.cart.with_name("waves.json")
+        cards = json.loads(waves.read_bytes())
+        cards.reverse()
+        waves.with_name("cards.json").write_text(json.dumps(cards))
+        self.program.write_text('pack "puzzles.json" as puzzles\npack "cards.json" as waves\n')
+        self.build()
+        self.assertIn('id=8,n="low"', self.cart.read_text())
+        self.assertIn('name="wiggle",ans={8,7}', self.cart.read_text())
+
+    def test_invalid_exhibits_leave_cart_untouched(self):
+        self.cart.write_bytes(self.cart.read_bytes().replace(b'n="low"', b'n="old"'))
+        for file, change, error in (
+            ("waves.json", {"name": "high"}, "duplicate name"),
+            ("waves.json", {"amplitude": 19}, "amplitude"),
+            ("waves.json", {"frequency": True}, "frequency"),
+            ("waves.json", {"phase": 1}, "phase"),
+            ("puzzles.json", {"pair": ["low", "low"]}, "different waves"),
+            ("puzzles.json", {"pair": ["low", "gone"]}, "wiggle: unknown wave 'gone'"),
+            ("puzzles.json", {"say": "bad\nline"}, "docent line"),
+        ):
+            with self.subTest(change=change):
+                asset = self.cart.with_name(file)
+                original = asset.read_bytes()
+                rows = json.loads(original)
+                rows[0].update(change)
+                asset.write_text(json.dumps(rows))
+                self.build(error=error)
+                asset.write_bytes(original)
+        self.program.write_text('pack "waves.json" as waves\n')
+        self.build(error="missing pack output: puzzles")
 
 
 if __name__ == "__main__":

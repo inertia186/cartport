@@ -42,6 +42,19 @@ still determines token and compressed size limits.
 Run `python3 -B scripts/check-spiel.py` for disposable build tests and
 `python3 -B scripts/feynjong_deals.py --check` to verify the local cart.
 
+## Tables that refer to each other
+
+[Oscillarium](../../pico8/oscillarium/oscillarium.spiel) packs eight
+wave cards and eight exhibits. The [game's packer](../../scripts/oscillarium_exhibits.py)
+registers `waves` before `puzzles` and requires both outputs. SPIEL runs
+the packers in registration order, so either directive can appear first
+in the source. The wave packer assigns a number to each name. The
+puzzle packer uses those numbers to translate pairs such as
+`["low", "wide"]` into `{1,4}`.
+
+An unknown wave prevents both writes. See [Authoring exhibits](../oscillarium/README.md#authoring-exhibits)
+for the inputs and build commands.
+
 ## Compiling scenes
 
 The [Spieler sketches](SPIELER.md#try-the-first-two-sketches) use a separate
@@ -147,5 +160,5 @@ stale-data check and run the [native regression](../../scripts/check-feynjong.py
 Then try the two window views. That exercise should tell us which asset
 and scene operations are worth sharing beyond the basic cart writer.
 Keep adoption per game through the existing [Makefile](../../Makefile).
-Feynjong currently repacks on run and export. Oubliette checks its assets
+Feynjong and Oscillarium repack on run and export. Oubliette checks its assets
 on export. Other carts can keep their current workflow.

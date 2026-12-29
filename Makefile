@@ -37,6 +37,13 @@ build-spieler:
 	python3 -B scripts/spieler.py $(SPIELER_DEMO)
 endif
 
+ifeq ($(CART),oscillarium)
+.PHONY: pack-oscillarium
+run export-png export-html: pack-oscillarium
+pack-oscillarium: check-cart
+	python3 -B scripts/oscillarium_exhibits.py
+endif
+
 ifeq ($(CART),feynjong)
 .PHONY: pack-feynjong
 run export-png export-html: pack-feynjong

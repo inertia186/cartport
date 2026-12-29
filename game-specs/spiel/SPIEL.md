@@ -8,7 +8,7 @@ known at build time. [Spieler](SPIELER.md) interprets compiled scenes
 during play.
 
 The first implementation has two build paths. The [table packer](../../scripts/spiel.py)
-handles Feynjong's `pack` program. The [scene compiler](../../scripts/spieler.py)
+handles Feynjong and Oscillarium. The [scene compiler](../../scripts/spieler.py)
 builds the ride and station examples. Combining both kinds of statement
 in one source file is still a proposal.
 
@@ -22,6 +22,8 @@ fixed sprite slots in each demo's template.
 
 - [Feynjong](../../pico8/feynjong/feynjong.spiel) asks for one generated table. Its
   existing Lua code runs the game.
+- [Oscillarium](../../pico8/oscillarium/oscillarium.spiel) packs two tables.
+  Its exhibits refer to waves by name.
 - [Riverbank](examples/ride/riverbank.spiel) and [kitchen](examples/ride/kitchen.spiel)
   form one game. A player can open a window upstairs, wave at a passing
   child and see the open window from the river.
@@ -47,7 +49,7 @@ remembers that a passenger still owes us a wave.
 The build supplies the cart root and an explicit list of UTF-8 `.spiel`
 files. Read them together as one program. A file can refer to a name
 declared later or in another file. There is no implicit directory scan.
-Compile the three examples above separately, keeping the two ride files
+Compile the examples above separately, keeping the two ride files
 together.
 
 - Write one statement per line. Indent each block by two spaces. A

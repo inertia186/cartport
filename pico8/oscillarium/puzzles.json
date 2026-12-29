@@ -1,0 +1,10 @@
+[
+  {"name": "wiggle",  "pair": ["low", "high"],    "say": "welcome to the oscill-arium"},
+  {"name": "phase",   "pair": ["phase", "tiny4"], "say": "please respect the sine waves"},
+  {"name": "counter", "pair": ["wide", "high"],   "say": "two waves enter. one leaves"},
+  {"name": "mirror",  "pair": ["low", "wide"],    "say": "opposites make a polite wobble"},
+  {"name": "ladder",  "pair": ["slow2", "high"],  "say": "a rising exhibit for careful ears"},
+  {"name": "spark",   "pair": ["tiny4", "fifth"], "say": "small waves cause large paperwork"},
+  {"name": "garden",  "pair": ["phase", "slow2"], "say": "phase is how waves gossip"},
+  {"name": "drift",   "pair": ["drift", "fifth"], "say": "a quiet wave with a bright edge"}
+]

@@ -32,6 +32,43 @@ The target is the average of the two component waves, which keeps the trace with
 
 The [sketch contract](../../pico8/oscillarium/sketch-contract.md) describes the cartridge behavior.
 
+### Authoring exhibits
+
+[Oscillarium's SPIEL file](../../pico8/oscillarium/oscillarium.spiel)
+packs two tables into the cartridge. The existing Lua handles input,
+matching, drawing and replay.
+
+```text
+pack "waves.json" as waves
+pack "puzzles.json" as puzzles
+```
+
+Edit [waves.json](../../pico8/oscillarium/waves.json) for the eight
+cards. Their order sets the grid positions and sound cue slots. Each
+wave has a unique name of up to five characters, a frequency of 1–12
+whole cycles across the plot, an amplitude of 1–18 whole pixels and
+a phase in turns from 0 up to 1 (exclusive, up to six decimal places).
+
+Edit [puzzles.json](../../pico8/oscillarium/puzzles.json) for the eight
+exhibits. For example, Mirror pairs two waves half a turn apart.
+
+```json
+{"name": "mirror", "pair": ["low", "wide"], "say": "opposites make a polite wobble"}
+```
+
+Each exhibit has a unique name of up to seven characters and two
+distinct wave names. Start names with a lowercase letter and use
+lowercase letters and digits. The packer resolves each pair to card
+numbers, so answers follow the waves if you move them. The cartridge
+stores the lowercase docent line in `say` for future use.
+
+Run `make pack-oscillarium CART=oscillarium` to refresh both tables.
+Run and export targets pack automatically. Use
+`python3 -B scripts/oscillarium_exhibits.py --check` to detect stale
+data without writing. The [native checks](../../scripts/check-oscillarium.py)
+also verify the original answer key, so review it after intentional
+changes to the exhibits or card order.
+
 ## Play Mode Direction
 
 Play Mode is not defined yet. Working intent: the real puzzle should require recognition skills learned in Analysis Mode, rather than simply repeating the same two-wave matching exercise.

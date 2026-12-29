@@ -1,0 +1,2 @@
+pack "waves.json" as waves
+pack "puzzles.json" as puzzles
