@@ -81,6 +81,32 @@ select {
   line-height: 1.4;
 }
 
+.hero nav {
+  display: flex;
+  margin-left: auto;
+  padding: 0.2rem;
+  border-radius: 12px;
+  background: #09070f;
+}
+
+.hero nav a {
+  padding: 0.6rem 1rem;
+  border-radius: 9px;
+  color: #d6d0f0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hero nav a:hover {
+  color: #ffd166;
+}
+
+.hero nav a[aria-current] {
+  background: #29adff;
+  color: #09070f;
+}
+
 .content {
   display: grid;
   gap: 1.5rem;
@@ -187,7 +213,68 @@ select {
 }
 
 .game-card {
+  min-width: 0;
   padding: 0.75rem;
+}
+
+.spiel-intro {
+  padding: 0.25rem 0.25rem 0.5rem;
+  font-size: 0.95rem;
+}
+
+.spiel-intro h2 {
+  margin: 0;
+  letter-spacing: 0.08em;
+}
+
+.spiel-intro p,
+.demo-description {
+  margin: 0.5rem 0;
+  line-height: 1.5;
+  color: #d6d0f0;
+}
+
+.demo-item {
+  grid-template-columns: 48px 1fr;
+  column-gap: 0.75rem;
+  align-content: center;
+  padding: 0.75rem;
+}
+
+.demo-cart {
+  grid-row: span 2;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.demo-item strong {
+  align-self: end;
+}
+
+.demo-item .author {
+  font-size: 0.85rem;
+}
+
+.spiel-scripts {
+  margin: 1rem 0.25rem 0.25rem;
+}
+
+.spiel-scripts summary {
+  cursor: pointer;
+  color: #ffd166;
+}
+
+.spiel-scripts h4 {
+  margin: 1rem 0 0;
+  color: #7dd9ff;
+}
+
+.spiel-scripts pre {
+  padding: 1rem;
+  border-radius: 12px;
+  overflow: auto;
+  background: #09070f;
+  line-height: 1.5;
 }
 
 .game-meta {
@@ -478,6 +565,15 @@ select {
     flex-direction: column;
     gap: 0.35rem;
     padding: 0.75rem;
+  }
+
+  .hero nav {
+    align-self: stretch;
+    margin: 0.4rem 0 0;
+  }
+
+  .hero nav a {
+    flex: 1;
   }
 
   .intro,

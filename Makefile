@@ -28,6 +28,22 @@ help:
 run: check-pico8 check-cart
 	"$(PICO8_BIN)" -run "$(CART_FILE)"
 
+ifneq ($(filter spieler spieler-station,$(CART)),)
+SPIELER_DEMO := $(if $(filter spieler-station,$(CART)),station,ride)
+CART_FILE := pico8/spieler/build/$(SPIELER_DEMO).p8
+.PHONY: build-spieler
+check-cart: build-spieler
+build-spieler:
+	python3 -B scripts/spieler.py $(SPIELER_DEMO)
+endif
+
+ifeq ($(CART),feynjong)
+.PHONY: pack-feynjong
+run export-png export-html: pack-feynjong
+pack-feynjong: check-cart
+	python3 -B scripts/feynjong_deals.py
+endif
+
 ifeq ($(CART),oubliette)
 .PHONY: check-oubliette-assets
 export-png export-html: check-oubliette-assets

@@ -1,0 +1,24 @@
+# Compile together with kitchen.spiel.
+start riverbank
+
+actor player sprite 1
+  animation wave every 5 ticks frames 2 3 2 3
+
+object window sprite 16
+  frame open 17
+
+object stairs sprite 18
+
+room riverbank
+  place player at 12 104
+  place window at 88 16
+  place stairs at 72 80
+
+  on look window
+    if window is open
+      say player "i can smell the pie from here."
+    else
+      say player "somebody's home."
+
+  on climb stairs
+    go kitchen

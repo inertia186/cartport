@@ -1,0 +1,46 @@
+actor kid sprite 4
+  animation wave every 5 ticks frames 5 6 5 6
+
+flag wave_pending
+flag waved_back
+
+room kitchen
+  place player at 40 40
+  place window at 48 24
+  place kid at 8 80 hidden
+  place stairs at 24 56
+
+  every 180 ticks emit boat_passes
+
+  on open window
+    show window open
+
+  on wave window
+    unless window is open
+      say player "all i can see is me waving."
+      stop
+    play player wave
+    set wave_pending
+
+  on event boat_passes
+    show kid idle at 8 80
+    move kid to 48 80 over 20 ticks
+    if wave_pending
+      clear wave_pending
+      play kid wave
+      wait kid
+      set waved_back
+    move kid to 112 80 over 32 ticks
+    hide kid
+
+  on look window
+    if waved_back
+      say player "i wonder if he'll get off too."
+    else
+      say player "another boat will be along."
+
+  on descend stairs
+    go riverbank
+
+  on leave
+    clear wave_pending

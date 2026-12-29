@@ -1,0 +1,40 @@
+start station
+
+actor player sprite 1
+actor porter sprite 2
+actor announcer sprite 3
+item claim_ticket sprite 4
+item suitcase sprite 5
+
+fallback use
+  say player "i'll need a better idea."
+
+room station
+  place player at 16 80
+  place porter at 72 80
+  place announcer at 96 24
+  place claim_ticket at 32 88
+  every 300 ticks emit arrival
+
+  on event arrival
+    say announcer "the 9 o'clock is on time."
+    say announcer "we don't know which day."
+
+  on take claim_ticket
+    give claim_ticket
+
+  on talk porter
+    choose
+      option "any news of my luggage?"
+        if has suitcase
+          say porter "you're holding it."
+        else
+          say porter "i'll need your claim ticket."
+      option "when is the next train?"
+        say porter "which way are you facing?"
+
+  on use claim_ticket with porter
+    remove claim_ticket
+    say porter "right. one brown suitcase."
+    give suitcase
+    say porter "you'll find the handle inside."

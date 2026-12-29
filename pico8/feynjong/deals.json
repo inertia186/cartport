@@ -1,0 +1,239 @@
+[
+  {
+    "name": "opposite flow", "start": 1,
+    "rows": [
+      "A+ B+ B- A+",
+      "A- A- B+ B-"
+    ]
+  },
+  {
+    "name": "the double take", "start": 13,
+    "rows": [
+      "C+ B+ B- B- C+",
+      "B+ A- C- C- A+",
+      ".. .. A+ .. ..",
+      ".. .. A- .. .."
+    ]
+  },
+  {
+    "name": "a quarter turn", "start": 1,
+    "rules": ["turn"],
+    "rows": [
+      "A+ B- C+",
+      "A-1 C- B+"
+    ]
+  },
+  {
+    "name": "half a turn", "start": 1,
+    "rules": ["turn"],
+    "hint": "try turning twice",
+    "rows": [
+      "B+ A- C+1 B-2",
+      "A+ C-1 A-2 A+2"
+    ]
+  },
+  {
+    "name": "the bridge", "start": 5,
+    "rules": ["turn"],
+    "hint": "which end frees the middle?",
+    "rows": [
+      "A- B- C- A- A+",
+      "B+ B-2 A+ C- B+2",
+      ".. A- A+ C+1 ..",
+      ".. .. C+ .. .."
+    ]
+  },
+  {
+    "name": "pinwheel", "start": 1,
+    "rules": ["turn"],
+    "hint": "try turning either way",
+    "rows": [
+      "B- A-1 C-2 A-3",
+      "B+1 A+2 C+3 A+",
+      "C+ .. .. C-1",
+      "B-3 .. .. B+2"
+    ]
+  },
+  {
+    "name": "switchback", "start": 3,
+    "rules": ["turn"],
+    "hint": "look across the rows",
+    "rows": [
+      "A+ C+1 A- B+2 A+",
+      "C-2 B+ A-3 C+ C-1",
+      "B- A+3 B+ .. ..",
+      ".. .. B-2 A- B-1"
+    ]
+  },
+  {
+    "name": "the vault", "start": 1,
+    "rules": ["turn"],
+    "hint": "two full layers",
+    "rows": [
+      "C-2 B+ B- A-1 C-3",
+      "A-1 B+2 C+2 B+1 A+",
+      "C+ B-2 A+1 A- A+3",
+      "A-3 B-1 A+ C+3 C-2"
+    ]
+  },
+  {
+    "name": "looking glass", "start": 1,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "D+ D+ A+ B+",
+      "D-4 D-6 B- A-"
+    ]
+  },
+  {
+    "name": "kaleidoscope", "start": 1,
+    "rules": ["turn", "flip"],
+    "hint": "flip then turn",
+    "rows": [
+      "D+ B+ D-7 A+ C+",
+      "B-1 D+2 A- C-3 D-5"
+    ]
+  },
+  {
+    "name": "through the glass", "start": 2,
+    "rules": ["turn", "flip"],
+    "hint": "which layer opens the row?",
+    "rows": [
+      "D-5 A- C+1 A-3 B-2",
+      "C-2 D+5 C+1 B+2 C-3",
+      ".. D+ D-7 D- ..",
+      ".. A+ D+1 A+2 .."
+    ]
+  },
+  {
+    "name": "reduction", "start": 1,
+    "rules": ["turn", "flip", "reduce"],
+    "rows": [
+      "C+ A- D+",
+      "B- D- .."
+    ]
+  },
+  {
+    "name": "leave a gap", "start": 1,
+    "rules": ["turn", "flip", "reduce"],
+    "rows": [
+      "C+ A- D+ D+ D-4",
+      "B-1 C-3 C+ D-4 .."
+    ]
+  },
+  {
+    "name": "cascade", "start": 4,
+    "rules": ["turn", "flip", "reduce"],
+    "rows": [
+      "D-4 D-5 A-3 B-3",
+      "C-1 A- C-2 D+",
+      "B-1 B+ D-4 C+",
+      "D+ D+1 C+2 B+"
+    ]
+  },
+  {
+    "name": "interference", "start": 1,
+    "rules": ["turn", "flip", "mix"],
+    "rows": [
+      "A+ across+",
+      "C- .."
+    ]
+  },
+  {
+    "name": "one last line", "start": 1,
+    "rules": ["turn", "flip", "mix"],
+    "rows": [
+      "D+ D+ A-",
+      "C- east+ A+"
+    ]
+  },
+  {
+    "name": "cross currents", "start": 2,
+    "rules": ["turn", "flip", "reduce", "mix"],
+    "rows": [
+      "A+ C- D+ D-4",
+      "A-1 B-3 across+ B+",
+      ".. C+ B-1 ..",
+      ".. .. .. .."
+    ]
+  },
+  {
+    "name": "entanglement", "start": 1,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "A+* B+* C+",
+      "A-1 C- B-1"
+    ]
+  },
+  {
+    "name": "out of step", "start": 2,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "A+1 C- B- B+",
+      "A-1 C+ B- B+",
+      ".. A+* A-1* ..",
+      ".. .. .. .."
+    ]
+  },
+  {
+    "name": "unified field", "start": 4,
+    "rules": ["turn", "flip", "reduce", "mix"],
+    "rows": [
+      "D+* A- B+ D-5",
+      "A+ B- across+ C-3*",
+      ".. .. B- C+",
+      ".. .. .. .."
+    ]
+  },
+  {
+    "name": "line exchange", "start": 1,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "A+:03 B+:02 C+:05",
+      "A-:30 C-:05 B-:20"
+    ]
+  },
+  {
+    "name": "mirror trade", "start": 1,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "D+:02 A+:03 B+:02 C+:05",
+      "D-5:20 B-1:20 C-2:05 A-:05"
+    ]
+  },
+  {
+    "name": "crossed wires", "start": 2,
+    "rules": ["turn", "flip"],
+    "rows": [
+      "B+:02 B-2:20 A+:35 D-5:20 A+:03",
+      "A-:35 A-:03 C+:05 C-1:50 A+:03",
+      ".. A-:30 D+:02 .. ..",
+      ".. .. .. .. .."
+    ]
+  },
+  {
+    "name": "photon exchange", "start": 1,
+    "rules": ["photon"],
+    "rows": [
+      "02+ 03+ 25-",
+      "56+ 03- 06-"
+    ]
+  },
+  {
+    "name": "split decision", "start": 1,
+    "rules": ["photon"],
+    "rows": [
+      "02+ 56+ .. 03+ 67+",
+      "05- 36- 26- 07- .."
+    ]
+  },
+  {
+    "name": "double emission", "start": 2,
+    "rules": ["photon"],
+    "rows": [
+      "02- 25- 25+ 06-",
+      "56+ 06+ 03+ 06-",
+      ".. 02+ .. ..",
+      ".. 35- .. .."
+    ]
+  }
+]

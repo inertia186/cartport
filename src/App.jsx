@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import riverbank from '../game-specs/spiel/examples/ride/riverbank.spiel?raw';
+import kitchen from '../game-specs/spiel/examples/ride/kitchen.spiel?raw';
+import station from '../game-specs/spiel/examples/station.spiel?raw';
 
 const PLAYTEST_WIDTH = 256;
 const PLAYTEST_HEIGHT = 160;
@@ -160,6 +163,51 @@ const games = [
       src: 'carts/undertow/index.html'
     },
     note: 'Generated export path: /carts/undertow/index.html'
+  }
+];
+
+const spielDemos = [
+  {
+    id: 'spieler',
+    title: 'The Ride',
+    genre: 'Rooms & events',
+    description: 'Climb the riverbank stairs and wave from the kitchen window as the next boat goes by.',
+    scripts: { riverbank, kitchen },
+    cartridgeImage: 'carts/spieler.p8.png',
+    cartridgeDownload: {
+      href: 'carts/spieler.p8.png',
+      filename: 'spieler.p8.png',
+      label: '⬇'
+    },
+    cartridgeBlurb:
+      'Left/right picks a target, up/down picks an action and Z confirms or advances dialogue.',
+    player: {
+      kind: PLAYER_KIND.localExport,
+      surface: 'iframe',
+      runtime: 'pico8-html-export',
+      src: 'carts/spieler/index.html'
+    }
+  },
+  {
+    id: 'spieler-station',
+    title: 'The Station',
+    genre: 'Dialogue & items',
+    description: 'Ask the porter about your missing suitcase between train announcements.',
+    scripts: { station },
+    cartridgeImage: 'carts/spieler-station.p8.png',
+    cartridgeDownload: {
+      href: 'carts/spieler-station.p8.png',
+      filename: 'spieler-station.p8.png',
+      label: '⬇'
+    },
+    cartridgeBlurb:
+      'Left/right picks a target, up/down picks an action or reply and Z confirms. Press X to cycle through your items, then Z to use one.',
+    player: {
+      kind: PLAYER_KIND.localExport,
+      surface: 'iframe',
+      runtime: 'pico8-html-export',
+      src: 'carts/spieler-station/index.html'
+    }
   }
 ];
 
@@ -701,18 +749,55 @@ function GamePlayer({ game, variation, onSelectVariation }) {
   );
 }
 
+function SpielIntro() {
+  return (
+    <div className="spiel-intro">
+      <h2>SPIEL</h2>
+      <p>
+        Write a PICO-8 adventure in <code>.spiel</code> files. The compiler turns your
+        scenes into cartridge data. Both demos run on the same engine, <strong>Spieler</strong>.
+      </p>
+      <a href="https://github.com/inertia186/cartport/blob/main/game-specs/spiel/SPIEL.md" target="_blank" rel="noreferrer">
+        Language guide ↗
+      </a>
+    </div>
+  );
+}
+
+function SpielScripts({ scripts }) {
+  return (
+    <details className="spiel-scripts">
+      <summary>Read the SPIEL source</summary>
+      {Object.entries(scripts).map(([name, source]) => (
+        <div key={name}>
+          <h4>{name}.spiel</h4>
+          <pre tabIndex={0}><code>{source}</code></pre>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 function App() {
   const stageRef = useRef(null);
-  const [selectedGameId, setSelectedGameId] = useState(games[0].id);
+  const [isSpiel, setIsSpiel] = useState(() => window.location.hash === '#spiel');
+  const [shelfGame, setShelfGame] = useState(games[0]);
+  const [demo, setDemo] = useState(spielDemos[0]);
+  const selectedGame = isSpiel ? demo : shelfGame;
+  const designNotes = isSpiel
+    ? 'https://github.com/inertia186/cartport/blob/main/game-specs/spiel/SPIELER.md#try-the-first-two-sketches'
+    : selectedGame.sourceUrl;
+
+  useEffect(() => {
+    const onHashChange = () => setIsSpiel(window.location.hash === '#spiel');
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const [selectedVariations, setSelectedVariations] = useState(() =>
     Object.fromEntries(
       games.filter((game) => game.variations?.length).map((game) => [game.id, game.variations[0].id])
     )
-  );
-
-  const selectedGame = useMemo(
-    () => games.find((game) => game.id === selectedGameId) ?? games[0],
-    [selectedGameId]
   );
 
   const selectedVariation = useMemo(() => {
@@ -733,31 +818,48 @@ function App() {
         <p className="eyebrow">PICO-8 GAME PORTAL</p>
         <h1>Cartport</h1>
         <p className="hero-copy">Browser-playable PICO-8 carts, sketches, and exports.</p>
+        <nav aria-label="Cartport">
+          <a href="#games" aria-current={!isSpiel ? 'page' : undefined}>Games</a>
+          <a href="#spiel" aria-current={isSpiel ? 'page' : undefined}>SPIEL</a>
+        </nav>
       </header>
 
       <main className="content">
         <section>
           <div className="selector-grid">
-            <aside className="game-list card" aria-label="Cartridge list">
-              {games.map((game) => {
+            <aside className="game-list card" aria-label={isSpiel ? 'SPIEL demos' : 'Cartridge list'}>
+              {isSpiel && <SpielIntro />}
+              {(isSpiel ? spielDemos : games).map((game) => {
                 const isActive = game.id === selectedGame.id;
 
                 return (
                   <button
                     key={game.id}
                     type="button"
-                    className={`game-list-item${isActive ? ' active' : ''}`}
+                    className={`game-list-item${isSpiel ? ' demo-item' : ''}${isActive ? ' active' : ''}`}
+                    aria-pressed={isActive}
                     onClick={() => {
-                      setSelectedGameId(game.id);
+                      if (isSpiel) setDemo(game);
+                      else setShelfGame(game);
                       requestAnimationFrame(() => stageRef.current?.scrollIntoView({ block: 'nearest' }));
                     }}
                   >
-                    <span className="genre">{game.genre}</span>
-                    <strong>{game.title}</strong>
-                    <span className="author">{game.author}</span>
-                    <span className={`status-badge ${game.status.replace(/\s+/g, '-')}`}>
-                      {game.status}
-                    </span>
+                    {isSpiel ? (
+                      <>
+                        <img className="demo-cart" src={withCacheBust(game.cartridgeImage)} alt="" />
+                        <strong>{game.title}</strong>
+                        <span className="author">{game.genre}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="genre">{game.genre}</span>
+                        <strong>{game.title}</strong>
+                        <span className="author">{game.author}</span>
+                        <span className={`status-badge ${game.status.replace(/\s+/g, '-')}`}>
+                          {game.status}
+                        </span>
+                      </>
+                    )}
                   </button>
                 );
               })}
@@ -768,14 +870,15 @@ function App() {
                 <div>
                   <h3>{selectedGame.title}</h3>
                   <p className="genre">{selectedGame.genre}</p>
-                  <p className="author">{selectedGame.author}</p>
+                  {selectedGame.author && <p className="author">{selectedGame.author}</p>}
                 </div>
-                {selectedGame.sourceUrl !== '#' ? (
-                  <a href={selectedGame.sourceUrl} target="_blank" rel="noreferrer">
+                {designNotes !== '#' ? (
+                  <a href={designNotes} target="_blank" rel="noreferrer">
                     Design notes
                   </a>
                 ) : null}
               </div>
+              {isSpiel && <p className="demo-description">{selectedGame.description}</p>}
 
               <div className="selected-game-stage" data-game={selectedGame.id} ref={stageRef}>
                 <GamePlayer
@@ -790,6 +893,7 @@ function App() {
                 />
               </div>
               <CartridgeImage game={selectedGame} />
+              {isSpiel && <SpielScripts scripts={selectedGame.scripts} />}
             </article>
           </div>
         </section>
