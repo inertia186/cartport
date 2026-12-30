@@ -1,0 +1,110 @@
+# The knight has heard every line. The dragon has missed every ending.
+actor dragon sprite 32 size 4 3
+  animation inhale every 10 ticks frames 32 36 36 40 40 36
+  animation roar every 4 ticks frames 36 40 44 44 44 44 40 36
+actor knight sprite 10
+actor echo sprite 0
+object bridge sprite 24
+  frame tuned 27
+object arch sprite 25
+item photo sprite 26
+flag invited
+flag covered
+flag guest
+
+room bridge
+  walk from 12 55 to 76 70
+  place player at 12 58
+  place bridge at 4 58
+  place knight at 34 58
+  place dragon at 85 42
+  place kid at 6 89 hidden
+
+  every 210 ticks emit showtime
+
+  on event showtime background
+    show kid idle at 37 89
+    move kid to 54 89 over 32 ticks
+    say knight "none shall pass!"
+    play dragon roar
+    move kid to 82 89 over 44 ticks
+    wait kid
+    hide kid
+
+  on wave kid within 19
+    play player wave
+    play kid wave
+    set waved_back
+
+  on return bridge within 10
+    go riverbank at 94 100
+
+  on use wrench with bridge within 10
+    say player "clank."
+    say dragon "an excellent duck. try that underneath. the arch is hollow."
+
+  on talk knight within 11
+    if bridge is tuned
+      say knight "now when i sneeze they evacuate the village."
+      stop
+    if has photo
+      say knight "i did the roar. my knees did the echo."
+      stop
+    unless invited
+      say knight "i used to kneel for this bit. now i just nod."
+      stop
+    if covered
+      if waved_back
+        say knight "both rows are yours. go board your boat."
+      else
+        say knight "i've got the roar. wave from the rail or upstairs."
+      stop
+    choose
+      option "can you cover for him?"
+        say knight "i know both his lines. inhale. roar."
+        set covered
+        if waved_back
+          say knight "your boat's ready. hop in."
+        else
+          say knight "wave from the rail or upstairs. he'll save two rows."
+      option "how are your knees?"
+        say knight "the left one clicks. that's how the boats know when to go."
+
+  on talk dragon within 20
+    if has photo
+      say dragon "it goes round again! did you know?"
+      stop
+    unless invited
+      say dragon "what happens round the bend?"
+      say player "i got off. i missed it."
+      say dragon "me too. for thirty years."
+      choose
+        option "come with me."
+          set invited
+        option "i'll let you know."
+          stop
+    if bridge is tuned
+      set covered
+    unless covered
+      say dragon "i need a roar. ask the knight, or try the echo under the bridge."
+      stop
+    unless waved_back
+      say dragon "wave from the rail or that window. i'll need two rows."
+      stop
+    say dragon "meet you at the boat. i'll start folding."
+
+  on use photo with dragon within 20
+    say dragon "my first ride photo. i usually get cut off at the knees."
+
+room souvenir
+  place player at 36 65 hidden
+  place dragon at 64 48 hidden
+  place photo at 60 86
+
+  on enter
+    clear guest
+    say dragon "oh. so that's what i look like when i'm happy."
+
+  on keep photo
+    give photo
+    go riverbank

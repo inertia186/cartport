@@ -35,7 +35,7 @@ room kitchen
     play player wave
     set wave_pending
 
-  on event boat_passes
+  on event boat_passes background
     show kid idle at 8 80
     move kid to 48 80 over 20 ticks
     if wave_pending
@@ -43,11 +43,23 @@ room kitchen
       play kid wave
       wait kid
       set waved_back
+      if covered
+        unless has photo
+          say kid "two rows saved! come aboard!"
     if window is with_pie
       unless pie_noticed
         set pie_noticed
         say kid "that's funny. that pie's been missing for twenty years."
     move kid to 112 80 over 32 ticks
+    # Catch a greeting sent as the boat pulls away.
+    if wave_pending
+      clear wave_pending
+      play kid wave
+      wait kid
+      set waved_back
+      if covered
+        unless has photo
+          say kid "two rows saved! come aboard!"
     hide kid
 
   on look window within 15
@@ -58,9 +70,16 @@ room kitchen
       say player "let's see if anyone notices."
       stop
     if waved_back
+      if covered
+        unless has photo
+          say player "two rows for the dragon. time to board."
+          stop
       say player "i wonder if he'll get off too."
     else
-      say player "another boat will be along."
+      if met_kid
+        say player "the kid said he'd come round again. i should wave."
+      else
+        say player "another boat will be along."
 
   on examine pie within 13
     if has wrench
@@ -73,7 +92,7 @@ room kitchen
     say player "the pie comes loose. the steam comes with it."
 
   on descend stairs within 13
-    go riverbank
+    go riverbank at 50 100
 
   on leave
     clear wave_pending

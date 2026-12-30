@@ -83,22 +83,23 @@ then pick up exactly where he left off about his knees.
 
 ## The first adventure for Spieler
 
-Write this adventure in [SPIEL](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/language/SPIEL.md) and run
-it with [Spieler](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/engines/SPIELER.md), our SCUMM-inspired
+Write this adventure in [SPIEL](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/language/SPIEL.md) and run
+it with [Spieler](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/engines/SPIELER.md), our SCUMM-inspired
 PICO-8 adventure engine. Other games should be able to use Spieler with
 their own rooms, actors, art and scripts.
 
-Let [the kitchen](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/src/spiel/examples/ride/kitchen.spiel)
-and [the riverbank](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/src/spiel/examples/ride/riverbank.spiel)
+Let [the kitchen](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/src/spiel/examples/ride/kitchen.spiel)
+and [the riverbank](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/src/spiel/examples/ride/riverbank.spiel)
 refer to the same window.
-The [scene compiler](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/compiler/PRECOMPILER.md#compiling-scenes) builds both views
+The [scene compiler](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/compiler/PRECOMPILER.md#compiling-scenes) builds both views
 from one drawing. Open it upstairs, then ride past again and see it
 standing open from the river.
 
-Take the knight. His conversation about his knees, the arrival of a
-boat and his oath of vengeance all belong in this game's script. The
-interpreter knows how to interrupt a conversation and pick it up again.
-It never needs to know what a boat is.
+On [the bridge](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/src/spiel/examples/ride/bridge.spiel),
+the knight can challenge a passing boat while you're asking him about
+his knees. You can keep talking or walk down to the rail and wave.
+The script knows what a boat is. Spieler keeps the conversation and
+the performance running at the same time.
 
 ## The first thing to try on PICO-8
 

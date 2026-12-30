@@ -1,4 +1,4 @@
-"""Exercise SPIEL's pack-only builds against disposable cartridge copies."""
+"""Check the SPIEL showcase and exercise packers on disposable cartridge copies."""
 import json
 from pathlib import Path
 import shutil
@@ -16,14 +16,17 @@ class ShowcaseTests(unittest.TestCase):
     def test_displayed_sources_match_installed_demos(self):
         snapshots = Path(__file__).resolve().parents[1] / "src" / "spiel"
         with tempfile.TemporaryDirectory() as tmp:
-            for demo, names in (("ride", ["riverbank", "kitchen"]), ("station", ["station"]),
-                                ("lamp", ["lamp"])):
+            stories = set()
+            for demo in ("ride", "station", "lamp"):
                 folder = Path(tmp) / demo
                 subprocess.run([sys.executable, "-m", "spiel", "example", demo, folder],
                                check=True, timeout=10)
-                for name in names:
-                    file = f"{name}.spiel"
-                    self.assertEqual((folder / file).read_bytes(), (snapshots / file).read_bytes(), file)
+                for source in folder.glob("*.spiel"):
+                    if source.name.endswith(".lives.spiel"):
+                        continue
+                    stories.add(source.name)
+                    self.assertEqual(source.read_bytes(), (snapshots / source.name).read_bytes(), source.name)
+            self.assertEqual(stories, {file.name for file in snapshots.glob("*.spiel")})
 
 
 class PackTestCase(unittest.TestCase):

@@ -4,7 +4,7 @@
 Spieler, Monkey Lives and the original demo projects. Cartport owns the
 Feynjong and Oscillarium packers, their source assets and game checks.
 
-Cartport uses [SPIEL commit `00d85b8`](https://github.com/inertia186/spiel/commit/00d85b83ea9634ded51941863509a225c4dc58ec).
+Cartport uses [SPIEL commit `7e3a762`](https://github.com/inertia186/spiel/commit/7e3a762c6a29cc9328006387a948090ddce89ee3).
 The package still reports 0.1.0. Reinstall when the pin changes, even
 if the version number stays the same.
 
@@ -56,17 +56,31 @@ spiel example station station-copy
 spiel example lamp lamp-copy
 ```
 
-Copy the four story files (excluding `*.lives.spiel`) into `src/spiel/`.
+Copy the story files (excluding `*.lives.spiel`) into `src/spiel/`.
+The Ride uses `riverbank.spiel`, `kitchen.spiel` and `bridge.spiel`. Include
+each file in the demo's `scripts` list in [App.jsx](../../src/App.jsx).
 Update the documentation links and the tutorial's short commit ID in the
 Makefile. Run the integration checks and refresh all affected demos with
 `make export-html export-png CART=...` commands if the compiled carts change.
 `scripts/check-spiel.py` compares the displayed stories to the installed
 package. Make edits upstream so players see the code that built the demos.
 
-[The Last Boat](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/getting-started.md)
+[The Last Boat](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/getting-started.md)
 is the `lamp` tutorial. Run `make export-html export-png CART=spieler-lamp`
 to add the [Cartport cover](../../pico8/spieler/lamp.label) and revision line
 to the exported copy. The original build stays unchanged for Monkey Lives.
 
-[Language](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/language/SPIEL.md) ·
-[Monkey Lives](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/engines/SPIELER.md#monkey-lives)
+## Trace a playthrough
+
+The `rail_wave` life invites the dragon aboard without visiting the
+kitchen. Use a fresh output directory for each recording. At tick 584
+the inspector shows which conditions let the dragon board.
+
+```sh
+spiel test --demo ride --life rail_wave --trace --output pico8/spieler/build/rail
+spiel inspect pico8/spieler/build/rail/ride-rail_wave-1.json --trace --at 584
+```
+
+[Backstage](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/testing/inspect.md) ·
+[Language](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/language/SPIEL.md) ·
+[Monkey Lives](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/engines/SPIELER.md#monkey-lives)

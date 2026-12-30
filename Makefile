@@ -52,7 +52,7 @@ ifeq ($(CART),spieler-lamp)
 EXPORT_CART := pico8/spieler/build/last-boat.p8
 export-html export-png: $(EXPORT_CART)
 $(EXPORT_CART): check-cart pico8/spieler/lamp.label
-	awk '{print} /^-- the last boat$$/ {print "-- spieler tutorial 00d85b8"}' "$(CART_FILE)" > "$@"
+	awk '{print} /^-- the last boat$$/ {print "-- spieler tutorial 7e3a762"}' "$(CART_FILE)" > "$@"
 	cat pico8/spieler/lamp.label >> "$@"
 endif
 

@@ -16,7 +16,7 @@ room station
   place claim_ticket at 32 88
   every 300 ticks emit arrival
 
-  on event arrival
+  on event arrival background
     say announcer "the 9 o'clock is on time."
     say announcer "we don't know which day."
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import riverbank from './spiel/riverbank.spiel?raw';
 import kitchen from './spiel/kitchen.spiel?raw';
+import bridge from './spiel/bridge.spiel?raw';
 import station from './spiel/station.spiel?raw';
 import lamp from './spiel/lamp.spiel?raw';
 
@@ -167,15 +168,15 @@ const games = [
   }
 ];
 
-const spielDocs = 'https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs';
+const spielDocs = 'https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs';
 const spielerNotes = `${spielDocs}/engines/SPIELER.md#try-the-first-two-sketches`;
 const spielDemos = [
   {
     id: 'spieler',
     title: 'The Ride',
     genre: 'Walking & puzzles',
-    description: 'Walk along the riverbank and climb to the kitchen. Wave to a passing boat and find out why the apple pie is bolted down.',
-    scripts: { riverbank, kitchen },
+    description: 'The dragon’s worked this ride for thirty years. He’s never seen what’s around the bend. Can you get him aboard?',
+    scripts: { riverbank, kitchen, bridge },
     sourceUrl: spielerNotes,
     cartridgeImage: 'carts/spieler.p8.png',
     cartridgeDownload: {
@@ -184,7 +185,7 @@ const spielDemos = [
       label: '⬇'
     },
     cartridgeBlurb:
-      'Walk with left/right. Use up/down to choose a nearby action and X to cycle through carried items. Press Z to act, use an item or advance dialogue.',
+      'When the boat stops, select Dock with left/right and press Z. Walk with left/right, choose actions with up/down and cycle items with X. On the bridge, all four arrows move. X opens or closes options. Use left/right for items and up/down for actions. Z acts or advances dialogue.',
     player: {
       kind: PLAYER_KIND.localExport,
       surface: 'iframe',
@@ -196,7 +197,7 @@ const spielDemos = [
     id: 'spieler-station',
     title: 'The Station',
     genre: 'Dialogue & items',
-    description: 'Ask the porter about your missing suitcase between train announcements.',
+    description: 'Track down your suitcase with the porter while the announcer tries to remember which day it is.',
     scripts: { station },
     sourceUrl: spielerNotes,
     cartridgeImage: 'carts/spieler-station.p8.png',
@@ -796,6 +797,11 @@ function SpielScripts({ scripts }) {
   return (
     <details className="spiel-scripts">
       <summary>Read the SPIEL source</summary>
+      <p>
+        <a href={`${spielDocs}/testing/inspect.md`} target="_blank" rel="noreferrer">
+          Trace a playthrough with Backstage ↗
+        </a>
+      </p>
       {Object.entries(scripts).map(([name, source]) => (
         <div key={name}>
           <h4>{name}.spiel</h4>

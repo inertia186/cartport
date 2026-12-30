@@ -631,7 +631,7 @@ same width, up to five columns, and use `..` for a gap.
   example, `02+` has a top and a right line with clockwise flow.
 
 [feynjong.spiel](../../pico8/feynjong/feynjong.spiel) tells the
-[SPIEL precompiler](https://github.com/inertia186/spiel/blob/00d85b83ea9634ded51941863509a225c4dc58ec/docs/compiler/PRECOMPILER.md) to pack the layouts into
+[SPIEL precompiler](https://github.com/inertia186/spiel/blob/7e3a762c6a29cc9328006387a948090ddce89ee3/docs/compiler/PRECOMPILER.md) to pack the layouts into
 the `deals` table. Edit the JSON and leave the generated lines alone.
 The cartridge reads one string per deal and runs on its own.
 

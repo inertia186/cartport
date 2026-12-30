@@ -1,5 +1,5 @@
-# Compile together with kitchen.spiel.
-start riverbank
+# Compile together with kitchen.spiel and bridge.spiel.
+start bend
 
 actor player sprite 1
   animation walk every 4 ticks frames 7 1 8 1
@@ -12,12 +12,105 @@ object window sprite 16
 object stairs sprite 18
 item wrench sprite 20
 
+actor guide sprite 9
+object dock sprite 22
+object boat sprite 23
+flag met_kid
+flag ashore
+
+# Look around or talk while the street slides by.
+room bend
+  place player at 38 76
+  place window at 113 29
+  place dock at 67 81 hidden
+  place arch at 95 52 hidden
+  place kid at 25 76
+  place guide at 86 76 hidden
+  place knight at 92 32 hidden
+  place echo at 95 52 hidden
+  place dragon at 0 60 hidden
+
+  after 30 ticks emit challenge
+  after 51 ticks emit breath
+
+  on event challenge background
+    unless guest
+      say knight "none shall pass!"
+
+  # The dragon comes into view 50 ticks into the 105-tick approach.
+  on event breath background
+    unless guest
+      show dragon idle at 120 17
+      play dragon inhale
+      move dragon to 84 17 over 55 ticks
+      if ashore
+        play dragon roar
+
+  on enter background
+    if guest
+      show dragon idle
+    move window to 44 29 over 105 ticks
+    if guest
+      show arch idle
+      show knight idle
+      if bridge is tuned
+        say echo "rrrroooooaaaaar!"
+      else
+        say knight "rrrrrooooaaaar! ... how was that?"
+      stop
+    show dock idle
+    show guide idle
+    if ashore
+      say guide "you again? mind the gap."
+    else
+      say guide "ride stopped. exit at dock."
+
+  on look window
+    if window is with_pie
+      say player "there's my pie! it looks smaller from down here."
+      stop
+    if window is open
+      say player "i left that open."
+    else
+      say player "a light upstairs. i can almost smell apples."
+
+  on step_off dock
+    set ashore
+    go riverbank
+
+  on sail_on arch
+    say dragon "this is as far as i've ever seen."
+    go souvenir
+
+  on talk kid
+    set met_kid
+    if guest
+      say kid "your friend's tail is in my popcorn."
+      stop
+    if has photo
+      say kid "he's been round six times since. still won't put his hands up."
+      stop
+    if invited
+      unless waved_back
+        say kid "wave at me from upstairs and i'll save him two rows."
+        stop
+    if pie_noticed
+      say kid "i was seven when that pie went missing. i'm still seven."
+      stop
+    if waved_back
+      say kid "that was you up there! how did you get into the scenery?"
+    else
+      say kid "if you get up to that window, wave. i'll come round again."
+
 room riverbank
-  walk from 6 to 44
+  walk from 6 to 94
   place player at 12 100
   place window at 88 16
   place stairs at 50 98
   place wrench at 1 97
+  place boat at 25 92
+  place bridge at 101 98
+  place echo at 98 68 hidden
 
   on look window
     if has pie
@@ -36,3 +129,34 @@ room riverbank
 
   on take wrench within 8
     give wrench
+
+  on board boat within 8
+    unless has photo
+      if covered
+        if waved_back
+          set guest
+    go bend
+
+  on cross bridge within 9
+    go bridge
+
+  on look bridge within 9
+    if bridge is tuned
+      say player "the whole bridge is purring."
+    else
+      say player "there's a loose nut under the arch. it says 'echo'."
+
+  on use wrench with bridge within 9
+    if bridge is tuned
+      say player "any louder and the moon will fall off."
+      stop
+    say player "i'll tighten this and give it a little tap."
+    show bridge tuned
+    if invited
+      set covered
+    say echo "rrrrrroooooaaaaaar!"
+    if invited
+      if waved_back
+        say player "one roar, two rows. back to the boat."
+      else
+        say player "now to wave to the kid from upstairs."
